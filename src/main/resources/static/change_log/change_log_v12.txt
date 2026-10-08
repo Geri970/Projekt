@@ -1,0 +1,31 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v12
+(csomag: EduSphere-projekt-v12.zip; a Java fájlok: backend/EduSphere-backend-v12-java-fajlok.txt; az előző: v11; adatbázis-változás: nincs)
+
+ÚJ OLDALAK (Teacher_Panel)
+  - dashboard.html – Dashboard (Figma: TDash). A tanár innen indul belépés után. Négy csempe (Szakkörök, Sportkörök, Diákok,
+    Aktív jelentkezések), Legnépszerűbb szakkörök (sávos), Friss jelentkezések, Gyors műveletek, Új felhasználók,
+    Legutóbbi hirdetmények, Jelentkezések megoszlása (kördiagram). Telefonon egy oszlop, 900 px-től kettő, 1200 px-től 12 oszlopos rács.
+    Minden panel külön kap hibaüzenetet / üres állapotot; ha semmi nem töltődik be, hibasáv + "Újra" gomb jelenik meg.
+    A csempén "–" áll, ha az adat nem töltődött be (nem hamis 0).
+  - users.html – Diákok és felhasználók (Figma: TUsers). Szűrés (Mind / Diákok / Tanárok / Tiltottak), keresés a felső sávból,
+    lapozás (8 / oldal), tanárrá / diákká tétel, tiltás / feloldás, törlés megerősítő ablakkal. Saját sor: "Ez a te fiókod",
+    admin sor: "Csak admin módosíthatja". Számítógépen táblázat, telefonon kártyák.
+  - Elhagyott Figma-elemek: Csatlakozási kérelmek, Meghívó link, Kilépés, Tanár hozzáadása gomb, a Dashboard Felhasználók panelének
+    műveletgombjai, a "+2 az elmúlt hónapban" jellegű változások (az adatbázisban nincs hozzá adat).
+  - A "Hirdetmény közzététele" és az "Üzenet írása" gyors művelet még "hamarosan" állapotú (az oldalak nincsenek kész).
+
+BACK-END (lásd a txt-t)
+  - GET /api/users?actorId= : UserResponse lista; PUT /api/users/{id}/tanar|diak|tiltas|feloldas?actorId= ; DELETE /api/users/{id}/delete?actorId=
+  - jogosultság: csak tanár / admin; saját magát nem; admin célpontot csak admin; tanár szakkörrel nem lehet diák / nem törölhető (409).
+
+REFAKTOR
+  - A feedback.js, format.js, application-status.js, club-visuals.js, pagination.js a Shared/js-be került (közös használat).
+  - components.css: összesítő csempék, ikongombok, személy-avatar, szerepkör-pirulák, lapozó, megerősítő ablak közös helyen.
+  - A tanár kezdőoldala a Dashboard (session.js, shell.js). Új ikonok: check, bar-chart, grid, ban.
+
+ELLENŐRZÉS (őszintén)
+  - Playwright-tesztek (1440 px és 390 px, világos és sötét mód), Spring-szerződést utánzó mock szerverrel: Dashboard adatai, panelek,
+    hibaállapot (szerver nélkül), fake mód, vízszintes túlcsordulás nincs; felhasználók oldal: szűrés, lapozás, keresés, megerősítés
+    (mégsem / igen), 409 szakkörös tanárnál, tiltás / feloldás, törlés, saját és admin sor. A korábbi oldalak tesztjei rendben.
+  - A Java kód Spring nélkül (stubokkal) lefordul (javac), de Spring + MySQL kombinációban itt nem futtattam: indításkor derül ki, ha elírtam valamit.
+  - actorId / teacherId JWT hiányában a kliens szava; a tanár minden felhasználót kezelhet (nincs iskola-tagság az adatbázisban).

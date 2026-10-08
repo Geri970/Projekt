@@ -38,6 +38,22 @@ public class User {
     @Column(name = "is_banned")
     private Boolean isBanned;
 
+    // Profil (v19): bemutatkozás, avatar és háttérszíne (kulcsok, nem fájlnevek), iskola, osztály. Mind elhagyható.
+    @Column(name = "bio")
+    private String bio;
+
+    @Column(name = "avatar")
+    private String avatar;
+
+    @Column(name = "avatar_color")
+    private String avatarColor;
+
+    @Column(name = "school_id")
+    private Integer schoolId;
+
+    @Column(name = "class_name")
+    private String className;
+
     public Integer getId() {
         return id;
     }
@@ -112,5 +128,45 @@ public class User {
 
     public void setIsBanned(Boolean isBanned) {
         this.isBanned = isBanned;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
+    }
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
+    }
+
+    public String getAvatarColor() {
+        return avatarColor;
+    }
+
+    public void setAvatarColor(String avatarColor) {
+        this.avatarColor = avatarColor;
+    }
+
+    public Integer getSchoolId() {
+        return schoolId;
+    }
+
+    public void setSchoolId(Integer schoolId) {
+        this.schoolId = schoolId;
+    }
+
+    public String getClassName() {
+        return className;
+    }
+
+    public void setClassName(String className) {
+        this.className = className;
     }
 }

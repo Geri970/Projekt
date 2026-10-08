@@ -1,123 +1,188 @@
 package hu.csongor.demo.service;
 
+import hu.csongor.demo.dto.request.ClubRequest;
 import hu.csongor.demo.dto.response.ApplicationResponse;
 import hu.csongor.demo.dto.response.ClubResponse;
 import hu.csongor.demo.entity.*;
+import hu.csongor.demo.exception.ApiException;
 import hu.csongor.demo.repository.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 @Service
-public class SzakkorService {
+public class ClubService {
 
     private final ClubRepository clubRepository;
-    private final SchoolRepository schoolRepository;
     private final ApplicationRepository applicationRepository;
     private final RatingRepository ratingRepository;
     private final UserRepository userRepository;
+    private final SchoolResolver schoolResolver;
 
-    public SzakkorService(
+    public ClubService(
             ClubRepository clubRepository,
-            SchoolRepository schoolRepository,
             ApplicationRepository applicationRepository,
             UserRepository userRepository,
-            RatingRepository ratingRepository) {
+            RatingRepository ratingRepository,
+            SchoolResolver schoolResolver) {
 
         this.clubRepository = clubRepository;
-        this.schoolRepository = schoolRepository;
         this.applicationRepository = applicationRepository;
         this.userRepository = userRepository;
         this.ratingRepository = ratingRepository;
+        this.schoolResolver = schoolResolver;
     }
-    public Object createSzakkor(
-            Club club) {
+    // --- Szakkör létrehozása, módosítása, törlése (tanári oldal) ---
 
-        if(club.getName() == null ||
-                club.getName().isBlank()) {
+    private static final int MAX_NAME_LENGTH = 100;
+    private static final int MAX_DESCRIPTION_LENGTH = 255;
+    private static final int MAX_TIME_LENGTH = 50;
+    private static final int MAX_PLACE_LENGTH = 100;
+    private static final int MAX_CAPACITY = 500;
+    private static final List<String> CATEGORIES = List.of("SZAKKOR", "SPORT");
 
-            return "A szakkör neve kötelező!";
+    public ClubResponse createSzakkor(ClubRequest request) {
+
+        validate(request);
+        requireTeacher(request.getTeacherId(), "Csak tanár hozhat létre szakkört!");
+
+        String name = request.getName().trim();
+        if (clubRepository.existsByNameAndDeletedFalse(name)) {
+            throw new ApiException(HttpStatus.CONFLICT, "name", "Már létezik ilyen nevű szakkör!");
         }
 
-        if(clubRepository.existsByName(
-                club.getName())) {
-
-            return "Már létezik ilyen szakkör";
-        }
-
-        if(club.getHelyszin() == null ||
-                club.getHelyszin().isBlank()) {
-
-            return "A szakkör helyszíne kötelező!";
-        }
-
-        if(club.getLeiras() == null ||
-                club.getLeiras().isBlank()) {
-
-            return "A szakkör leírása kötelező!";
-        }
-
-        if(club.getIdopont() == null ||
-                club.getIdopont().isBlank()) {
-
-            return "A szakkör időpontját megadni kötelező!";
-        }
-
-        if(club.getMaxLetszam() <= 0) {
-
-            return "A maximális létszám nem lehet 0!";
-        }
-
-
-        School school = schoolRepository
-                .findById(club.getSchoolId())
-                .orElse(null);
-
-        if(school == null) {
-            return "Nincs ilyen iskola!";
-        }
-
-        if(!school.getStatusz()
-                .equals("approved")) {
-
-            return "Az iskola nincs jóváhagyva!";
-        }
-        User teacher = userRepository
-                .findById(
-                        club.getTeacherId()
-                )
-                .orElse(null);
-
-        if (teacher == null) {
-            return "Nincs ilyen tanár!";
-        }
-
-        if (!teacher.getRole()
-                .equals("TANAR")) {
-
-            return "Csak tanár hozhat létre szakkört!";
-        }
-
-        club.setCreatedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        club.setUpdatedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
+        Club club = new Club();
+        club.setSchoolId(schoolResolver.resolve(request.getSchoolId(), request.getTeacherId(), () -> clubRepository
+                .findByTeacherIdAndDeletedFalse(request.getTeacherId())
+                .stream()
+                .map(Club::getSchoolId)
+                .filter(Objects::nonNull)
+                .findFirst()));
+        club.setTeacherId(request.getTeacherId());
+        club.setCreatedAt(LocalDateTime.now().withNano(0));
         club.setDeleted(false);
+        applyDetails(club, request);
 
-        return clubRepository.save(
-                club
-        );
+        return toResponse(clubRepository.save(club));
     }
+
+    public ClubResponse updateSzakkor(Integer id, ClubRequest request) {
+
+        validate(request);
+        Club club = findOwnClub(id, request.getTeacherId(), "Csak a szakkör tanára módosíthatja!");
+
+        String name = request.getName().trim();
+        if (clubRepository.existsByNameAndDeletedFalseAndIdNot(name, id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "name", "Már létezik ilyen nevű szakkör!");
+        }
+
+        long occupiedSeats = applicationRepository
+                .countByClubIdAndStatuszNot(id, ApplicationStatus.REJECTED);
+        if (request.getMaxLetszam() < occupiedSeats) {
+            throw new ApiException(HttpStatus.CONFLICT, "maxLetszam",
+                    "A létszám nem lehet kevesebb a jelenlegi jelentkezők számánál (" + occupiedSeats + ")!");
+        }
+
+        applyDetails(club, request);
+
+        return toResponse(clubRepository.save(club));
+    }
+
+    public void torles(Integer id, Integer teacherId) {
+
+        Club club = findOwnClub(id, teacherId, "Csak a szakkör tanára törölheti!");
+
+        club.setDeleted(true);
+        club.setDeletedAt(LocalDateTime.now().withNano(0));
+        clubRepository.save(club);
+    }
+
+    // A tanár szakkörei a foglalt helyekkel együtt (a tanári lista ezt használja)
+    public List<ClubResponse> getTeacherSzakkorok(Integer teacherId) {
+
+        requireTeacher(teacherId, "Ez a lista csak tanároknak érhető el!");
+
+        return clubRepository
+                .findByTeacherIdAndDeletedFalse(teacherId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private void validate(ClubRequest request) {
+
+        requireText(request.getName(), MAX_NAME_LENGTH, "name", "A szakkör neve");
+        requireText(request.getLeiras(), MAX_DESCRIPTION_LENGTH, "leiras", "A szakkör leírása");
+        requireText(request.getIdopont(), MAX_TIME_LENGTH, "idopont", "A szakkör időpontja");
+        requireText(request.getHelyszin(), MAX_PLACE_LENGTH, "helyszin", "A szakkör helyszíne");
+
+        Integer capacity = request.getMaxLetszam();
+        if (capacity == null || capacity < 1 || capacity > MAX_CAPACITY) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "maxLetszam",
+                    "A maximális létszám 1 és " + MAX_CAPACITY + " között lehet!");
+        }
+
+        if (request.getKategoria() != null && !CATEGORIES.contains(request.getKategoria())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "kategoria", "Hibás kategória!");
+        }
+    }
+
+    private void requireText(String value, int maxLength, String field, String label) {
+
+        if (value == null || value.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field, label + " kötelező!");
+        }
+        if (value.trim().length() > maxLength) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field,
+                    label + " legfeljebb " + maxLength + " karakter lehet!");
+        }
+    }
+
+    private User requireTeacher(Integer teacherId, String forbiddenMessage) {
+
+        User teacher = userRepository
+                .findById(teacherId == null ? -1 : teacherId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen tanár!"));
+
+        if (!"TANAR".equals(teacher.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, forbiddenMessage);
+        }
+        return teacher;
+    }
+
+    // A szakkör, ha létezik (nem törölt) és az adott tanáré
+    private Club findOwnClub(Integer id, Integer teacherId, String forbiddenMessage) {
+
+        Club club = clubRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen szakkör!"));
+
+        if (teacherId == null || !teacherId.equals(club.getTeacherId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, forbiddenMessage);
+        }
+        return club;
+    }
+
+    private void applyDetails(Club club, ClubRequest request) {
+
+        club.setName(request.getName().trim());
+        club.setLeiras(request.getLeiras().trim());
+        club.setIdopont(request.getIdopont().trim());
+        club.setHelyszin(request.getHelyszin().trim());
+        club.setMaxLetszam(request.getMaxLetszam());
+        club.setKategoria(request.getKategoria() != null ? request.getKategoria() : "SZAKKOR");
+        club.setUpdatedAt(LocalDateTime.now().withNano(0));
+    }
+
     public List<ApplicationResponse> getJelentkezok(
             Integer id) {
 
         List<Application> jelentkezesek =
-                applicationRepository.findBySzakkorId(id);
+                applicationRepository.findByClubId(id);
 
         return jelentkezesek.stream()
                 .map(application -> {
@@ -136,109 +201,61 @@ public class SzakkorService {
                 })
                 .toList();
     }
-    public String torles(Integer id){
-
-        Club club = clubRepository
-                .findById(id)
-                .orElse(null);
-
-        if(club == null){
-            return "Nincs ilyen szakkör";
-        }
-
-        club.setDeleted(true);
-
-        club.setDeletedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        clubRepository.save(club);
-
-        return "Szakkör törölve";
-    }
-    public List<Club> getTeacherSzakkorok(
-            Integer teacherId) {
-
-        return clubRepository
-                .findByTeacherIdAndDeletedFalse(
-                        teacherId
-                );
-    }
-    public String updateSzakkor(
-            Integer id,
-            Club ujAdatok) {
-
-        Club club = clubRepository
-                .findById(id)
-                .orElse(null);
-
-        if(club == null){
-            return "Nincs ilyen szakkör!";
-        }
-
-        club.setName(
-                ujAdatok.getName()
-        );
-
-        club.setLeiras(
-                ujAdatok.getLeiras()
-        );
-
-        club.setIdopont(
-                ujAdatok.getIdopont()
-        );
-
-        club.setHelyszin(
-                ujAdatok.getHelyszin()
-        );
-
-        club.setMaxLetszam(
-                ujAdatok.getMaxLetszam()
-        );
-
-        club.setUpdatedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        clubRepository.save(club);
-
-        return "Szakkör módosítva!";
-    }
     public List<ClubResponse> getAllSzakkorok() {
 
-        List<Club> szakkorok =
-                clubRepository.findByDeleted(false);
-
-        return szakkorok.stream()
-                .map(szakkor -> {
-
-                    double atlagErtekeles =
-                            ratingRepository
-                                    .findBySzakkorIdAndIsDeletedFalse(
-                                            szakkor.getId()
-                                    )
-                                    .stream()
-                                    .mapToInt(rating -> rating.getStar())
-                                    .average()
-                                    .orElse(0.0);
-
-                    atlagErtekeles =
-                            Math.round(atlagErtekeles * 10.0) / 10.0;
-
-                    return new ClubResponse(
-                            szakkor.getId(),
-                            szakkor.getName(),
-                            szakkor.getLeiras(),
-                            szakkor.getIdopont(),
-                            szakkor.getHelyszin(),
-                            szakkor.getMaxLetszam(),
-                            applicationRepository.countBySzakkorId(
-                                    szakkor.getId()
-                            ),
-                            atlagErtekeles
-                    );
-                })
+        return clubRepository
+                .findByDeleted(false)
+                .stream()
+                .map(this::toResponse)
                 .toList();
+    }
+
+    public ClubResponse getSzakkor(Integer id) {
+
+        Club club = clubRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getDeleted()))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        null,
+                        "Nincs ilyen szakkör!"));
+
+        return toResponse(club);
+    }
+
+    // Egy helyen áll össze a ClubResponse (lista és részletek ugyanazt kapja).
+    private ClubResponse toResponse(Club club) {
+
+        List<Rating> ratings = ratingRepository
+                .findByClubIdAndIsDeletedFalse(club.getId());
+
+        Double atlag = ratings.isEmpty()
+                ? null
+                : Math.round(ratings.stream()
+                .mapToInt(Rating::getStar)
+                .average()
+                .orElse(0.0) * 10.0) / 10.0;
+
+        String tanarNev = userRepository
+                .findById(club.getTeacherId())
+                .filter(teacher -> "TANAR".equals(teacher.getRole())
+                        && !Boolean.TRUE.equals(teacher.getIsDeleted()))
+                .map(User::getName)
+                .orElse(null);
+
+        return new ClubResponse(
+                club.getId(),
+                club.getName(),
+                club.getLeiras(),
+                club.getIdopont(),
+                club.getHelyszin(),
+                club.getMaxLetszam(),
+                applicationRepository.countByClubIdAndStatuszNot(
+                        club.getId(), ApplicationStatus.REJECTED),
+                atlag,
+                (long) ratings.size(),
+                tanarNev,
+                club.getKategoria() != null ? club.getKategoria() : "SZAKKOR");
     }
     public List<Club> getSchoolSzakkorok(
             Integer id) {

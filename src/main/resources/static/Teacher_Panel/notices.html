@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hirdetmények – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/forms.css">
+  <link rel="stylesheet" href="css/teacher-notices.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#megaphone"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Hirdetmények</h1>
+            <p class="page-header__text">Tájékoztasd a diákokat az iskolai eseményekről és változásokról</p>
+          </div>
+          <!-- Telefonon az űrlap a lista alatt van, ez odaugrik (számítógépen az űrlap mindig látszik) -->
+          <a class="btn btn--small btn--action page-header__action notices-page__jump" href="#notice-form-card">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#plus"></use></svg>
+            <span>Új hirdetmény</span>
+          </a>
+        </header>
+
+        <div class="notices-layout">
+
+          <section class="notices-list-panel" aria-label="Hirdetmények listája">
+            <div class="notices-list-panel__chips" id="type-filter" role="group" aria-label="Szűrés típus szerint">
+              <button class="chip" type="button" data-type-filter="ALL" aria-pressed="true">Mind (<span data-count>0</span>)</button>
+              <button class="chip" type="button" data-type-filter="FONTOS" aria-pressed="false">Fontos (<span data-count>0</span>)</button>
+              <button class="chip" type="button" data-type-filter="INFORMACIO" aria-pressed="false">Információ (<span data-count>0</span>)</button>
+              <button class="chip" type="button" data-type-filter="ESEMENY" aria-pressed="false">Esemény (<span data-count>0</span>)</button>
+            </div>
+
+            <!-- Visszajelzés a műveletekről -->
+            <p class="feedback" id="notices-feedback" role="status" hidden></p>
+
+            <!-- Hiba az adatok betöltésekor -->
+            <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+              <span id="page-error-text"></span>
+              <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+            </div>
+
+            <div class="empty-state card" id="notices-empty" hidden>
+              <p id="notices-empty-text"></p>
+            </div>
+
+            <!-- A kártyákat a notice-views.js tölti fel -->
+            <ul class="notice-cards" id="notice-list"></ul>
+          </section>
+
+          <!-- Új hirdetmény / szerkesztés -->
+          <form class="card notice-form plain-form" id="notice-form-card" novalidate aria-labelledby="form-title">
+            <h2 class="notice-form__title" id="form-title">Új hirdetmény</h2>
+
+            <!-- Űrlap-szintű hiba (pl. nincs kapcsolat a szerverrel); a JS tölti ki -->
+            <p class="form-alert" id="form-error" role="alert" hidden></p>
+
+            <div class="form-field">
+              <label class="field-label" for="title">Cím</label>
+              <div class="input-box">
+                <input id="title" name="title" type="text" placeholder="pl. A robotika szakkör elmarad" maxlength="100"
+                       required autocomplete="off" aria-describedby="title-message">
+              </div>
+              <p id="title-message" class="field-message">
+                <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                <span class="field-message__text">Legfeljebb 100 karakter</span>
+              </p>
+            </div>
+
+            <fieldset class="segmented segmented--three">
+              <legend class="field-label">Típus</legend>
+              <label class="segmented__option segmented__option--important">
+                <input type="radio" name="tipus" value="FONTOS">
+                <span>Fontos</span>
+              </label>
+              <label class="segmented__option">
+                <input type="radio" name="tipus" value="INFORMACIO" checked>
+                <span>Információ</span>
+              </label>
+              <label class="segmented__option">
+                <input type="radio" name="tipus" value="ESEMENY">
+                <span>Esemény</span>
+              </label>
+            </fieldset>
+
+            <div class="form-field">
+              <label class="field-label" for="content">Szöveg</label>
+              <div class="input-box input-box--multiline">
+                <textarea id="content" name="content" rows="6" maxlength="1000" required
+                          placeholder="Írd le a hirdetmény tartalmát..."
+                          aria-describedby="content-message"></textarea>
+              </div>
+              <p id="content-message" class="field-message">
+                <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                <span class="field-message__text">Legfeljebb 1000 karakter</span>
+              </p>
+            </div>
+
+            <div class="notice-form__actions">
+              <button class="btn btn--outline" id="cancel-edit" type="button" hidden>Mégse</button>
+              <button class="btn btn--primary notice-form__submit" id="submit-button" type="submit" data-loading-text="Mentés...">
+                <span class="btn__label">Közzététel</span>
+              </button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Megerősítés törlés előtt (a böngésző saját <dialog> eleme: Esc-re zár, a fókuszt kezeli) -->
+  <dialog class="confirm-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title">
+    <h2 class="confirm-dialog__title" id="delete-dialog-title">Törlöd a hirdetményt?</h2>
+    <p class="confirm-dialog__text">A(z) <strong id="delete-notice-title"></strong> hirdetmény eltűnik a diákok elől. Ez a művelet nem vonható vissza.</p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--outline" id="delete-abort" type="button">Mégsem</button>
+      <button class="btn btn--small btn--danger" id="delete-confirm" type="button">Törlés</button>
+    </div>
+  </dialog>
+
+  <!-- Sablon: a notice-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="notice-template">
+    <li class="card notice">
+      <span class="notice__icon"><svg class="icon" aria-hidden="true"><use data-icon href=""></use></svg></span>
+      <div class="notice__body">
+        <div class="notice__head">
+          <h3 class="notice__title" data-title></h3>
+          <span class="notice__type" data-type></span>
+        </div>
+        <p class="notice__content" data-content></p>
+        <p class="notice__meta" data-date></p>
+      </div>
+      <div class="icon-actions notice__actions">
+        <button class="icon-action icon-action--edit" type="button" data-edit data-verb="Szerkesztés">
+          <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#pencil"></use></svg>
+        </button>
+        <button class="icon-action icon-action--delete" type="button" data-delete data-verb="Törlés">
+          <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trash"></use></svg>
+        </button>
+      </div>
+    </li>
+  </template>
+
+  <script type="module" src="js/notices.js"></script>
+</body>
+</html>

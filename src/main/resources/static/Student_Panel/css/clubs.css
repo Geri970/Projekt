@@ -1,0 +1,79 @@
+/* ==========================================================================
+   clubs.css – a Szakkörök oldal kinézete (a kártya a club-card.css-ben van).
+   Mobile-first: az alap a telefonos nézet, 900px felett a számítógépes bővítés.
+   ========================================================================== */
+
+.clubs-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- Szűrők: telefonon egymás alatt, a legördülők sorban törnek --- */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.filters__chips,
+.filters__selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filters__selects select {
+  flex: 1 1 140px;
+  height: 38px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-chip-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+/* --- Kártyák --- */
+.club-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Telefon és tablet között két oszlop */
+@media (min-width: 600px) {
+  .club-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ===== Számítógépes nézet ===== */
+@media (min-width: 900px) {
+  .clubs-page {
+    gap: 18px;
+  }
+
+  .filters {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+  }
+
+  .filters__selects select {
+    flex: 0 0 auto;
+  }
+
+  .club-grid {
+    gap: 18px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .club-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,36 @@
+/* ==========================================================================
+   star-rating.css – az 5 csillagos értékelő (főoldal és Értékeléseim oldal közös).
+   A rádiógombok rejtettek, a csillagot a hozzájuk tartozó label mutatja (lásd star-rating.js).
+   ========================================================================== */
+
+.star-rating {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  border: none;
+}
+
+.star-rating label {
+  display: flex;
+  padding: 2px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.star-rating .icon--star {
+  width: 30px;
+  height: 30px;
+  stroke: var(--color-star);
+  stroke-width: 1.2;
+}
+
+.star-rating label.is-filled .icon--star {
+  fill: var(--color-star);
+}
+
+/* A rádiógomb rejtett, ezért a fókuszt a mellette lévő csillagon jelezzük */
+.star-rating input:focus-visible + label {
+  outline: 3px solid var(--color-focus);
+}

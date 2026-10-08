@@ -1,0 +1,116 @@
+/* ==========================================================================
+   applications.css – a Saját jelentkezéseim oldal kinézete.
+   Az oldalfejléc, a szűrő és az üres állapot a clubs.css-ből jön (közös az oldalakkal).
+   Mobile-first: az alap a telefonos nézet, 900px felett két oszlop.
+   ========================================================================== */
+
+.application-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- Jelentkezés-kártya: kép balra, adatok jobbra --- */
+.application-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--color-surface);
+  border-radius: 16px;
+  box-shadow: var(--color-card-shadow);
+}
+
+.application-card__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  background: var(--club-gradient);
+  border-radius: 14px;
+}
+
+.application-card__icon {
+  width: 30px;
+  height: 30px;
+  color: rgb(255 255 255 / 85%);
+  stroke-width: 1.4;
+}
+
+.application-card__body {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.application-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.application-card__name {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.application-card__head .status-pill {
+  flex-shrink: 0;
+}
+
+.application-card__category {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
+
+.application-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.application-card__meta li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.application-card__meta .icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.application-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+@media (min-width: 900px) {
+  .application-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .application-card {
+    padding: 16px;
+  }
+
+  .application-card__media {
+    width: 76px;
+    height: 76px;
+  }
+}

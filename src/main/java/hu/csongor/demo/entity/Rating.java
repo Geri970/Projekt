@@ -16,7 +16,7 @@ public class Rating {
     private Integer userId;
 
     @Column(name = "szakkor_id")
-    private Integer szakkorId;
+    private Integer clubId;
 
     @Column(name = "star")
     private Integer star;
@@ -52,12 +52,12 @@ public class Rating {
         this.userId = userId;
     }
 
-    public Integer getSzakkorId() {
-        return szakkorId;
+    public Integer getClubId() {
+        return clubId;
     }
 
-    public void setSzakkorId(Integer szakkorId) {
-        this.szakkorId = szakkorId;
+    public void setClubId(Integer clubId) {
+        this.clubId = clubId;
     }
 
     public Integer getStar() {

@@ -1,0 +1,103 @@
+/* ==========================================================================
+   club-form.css – a szakkör létrehozása / szerkesztése űrlap kinézete.
+   Az űrlapmező (.form-field, .input-box, .field-message) a Shared/css/components.css-ből jön.
+   Mobile-first: az alap egy oszlop, 900px felett az időpont-mezők egy sorba kerülnek.
+   ========================================================================== */
+
+.form-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 820px;
+}
+
+.breadcrumb {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.breadcrumb a {
+  font-weight: 600;
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.club-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 16px;
+}
+
+.club-form[hidden] {
+  display: none;
+}
+
+.club-form__section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.club-form__section-title {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.club-form__note {
+  font-size: 0.8125rem;
+  color: var(--color-status-warning-text);
+}
+
+.club-form__note[hidden] {
+  display: none;
+}
+
+.club-form__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* --- Gombok --- */
+.club-form__actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .club-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .club-form__actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .club-form__actions .btn {
+    width: auto;
+    padding: 0 28px;
+  }
+}
+
+/* ===== Számítógépes nézet ===== */
+@media (min-width: 900px) {
+  .form-page {
+    gap: 18px;
+  }
+
+  .club-form {
+    padding: 24px;
+  }
+
+  .club-form__grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  /* Nap, kezdés, vége egy sorban; helyszín és létszám a következőben */
+  .club-form__grid > :nth-child(-n + 3) { grid-column: span 2; }
+  .club-form__grid > :nth-child(4) { grid-column: span 4; }
+  .club-form__grid > :nth-child(5) { grid-column: span 2; }
+}

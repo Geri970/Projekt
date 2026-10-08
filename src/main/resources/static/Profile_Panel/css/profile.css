@@ -1,0 +1,246 @@
+/* ==========================================================================
+   profile.css – a Profil oldal kinézete (diák és tanár ugyanazt látja).
+   Az oldalfejléc, kártya, pirula, avatar és az űrlapmezők a Shared/css-ből jönnek.
+   Mobile-first: telefonon egy oszlop (összefoglaló, alatta az űrlapok), 900px felett két oszlop.
+   ========================================================================== */
+
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A [hidden] attribútum az itteni display szabályok miatt ne veszítsen */
+.profile-page [hidden] { display: none !important; }
+
+.profile-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+}
+
+/* A bal oszlop: az összefoglaló és a jelvények kártya egymás alatt */
+.profile-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* --- Összefoglaló kártya --- */
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 18px;
+  text-align: center;
+}
+
+.profile-card__avatar {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 6px;
+  font-size: 2.25rem;
+}
+
+.profile-card__name { font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; }
+.profile-card__school { font-size: 0.875rem; font-weight: 600; color: var(--color-text); overflow-wrap: anywhere; }
+.profile-card__school.is-empty { font-weight: 400; color: var(--color-text-muted); }
+.profile-card__bio { max-width: 38ch; font-size: 0.875rem; color: var(--color-text-secondary); white-space: pre-line; overflow-wrap: anywhere; }
+.profile-card__email { font-size: 0.875rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.profile-card__since { font-size: 0.75rem; color: var(--color-text-muted); }
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--color-divider);
+  list-style: none;
+}
+
+.profile-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 6px;
+  background: var(--color-soft-accent-bg);
+  border-radius: 12px;
+}
+
+.profile-stat__number { font-size: 1.375rem; font-weight: 800; }
+.profile-stat__label { font-size: 0.75rem; color: var(--color-text-secondary); }
+
+/* --- Űrlapok --- */
+.profile-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+
+.profile-form__title { font-size: 1.0625rem; font-weight: 800; }
+
+.profile-form__actions { display: flex; justify-content: flex-end; }
+
+@media (min-width: 900px) {
+  .profile-form { padding: 22px; }
+}
+
+/* --- Avatar-választó: az előnézet fent, alatta a képek és a színek rácsa --- */
+.avatar-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar-picker__preview {
+  width: 88px;
+  height: 88px;
+  font-size: 2.25rem;
+}
+
+.avatar-picker__group {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.avatar-picker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 8px;
+  justify-items: center;
+}
+
+/* A képek 6 oszlopban (3 sor), a színek 8 oszlopban (2 sor) törnek sorba */
+.avatar-picker__options[data-avatar-options] { max-width: 340px; margin-right: auto; justify-items: start; }
+.avatar-picker__options[data-color-options] { max-width: 470px; }
+
+.avatar-picker__choice {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+/* A rádiógomb látható marad a billentyűzetnek és a képernyőolvasónak, csak a kört mutatjuk helyette */
+.avatar-picker__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.avatar-picker__face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--avatar-bg);
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+.avatar-picker__choice:hover .avatar-picker__face { transform: scale(1.08); }
+
+/* A kiválasztott kör gyűrűt kap (nem csak színnel jelezzük), a billentyűzet-fókusz külön kontúrt */
+.avatar-picker__input:checked + .avatar-picker__face {
+  box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-focus);
+}
+
+.avatar-picker__input:focus-visible + .avatar-picker__face {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-picker__face { transition: none; }
+}
+
+@media (min-width: 600px) {
+  .avatar-picker__options { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 10px; }
+  .avatar-picker__face { width: 48px; height: 48px; }
+  .avatar-picker { flex-direction: row; align-items: flex-start; gap: 24px; }
+  .avatar-picker__preview { flex-shrink: 0; }
+}
+
+/* A két csoport (kép, szín) egymás alatt van; a nagyobb képernyőn az előnézettől jobbra */
+.avatar-picker__groups { display: flex; flex-direction: column; gap: 14px; width: 100%; min-width: 0; }
+
+/* --- Jelvények --- */
+.profile-badges { padding: 18px; }
+.profile-badges__title { margin-bottom: 12px; font-size: 1.0625rem; font-weight: 800; }
+
+.badge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--color-muted-surface);
+  border-radius: 12px;
+}
+
+.badge-item__icon { width: 44px; height: 44px; }
+
+/* A még meg nem szerzett jelvény halvány, szürke (a számláló és a folyamatjelző mutatja, mennyi hiányzik) */
+.badge-item:not(.is-earned) .badge-item__icon {
+  --avatar-bg: #8896ab;
+  background: var(--avatar-bg);
+  opacity: 0.7;
+}
+
+.badge-item__title { font-size: 0.9375rem; font-weight: 700; }
+.badge-item__hint { font-size: 0.75rem; color: var(--color-text-secondary); }
+.badge-item__state { font-size: 0.75rem; font-weight: 700; color: var(--color-text-secondary); white-space: nowrap; }
+.badge-item__state.status-pill { padding: 3px 10px; }
+
+.badge-item__progress {
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  accent-color: var(--color-action);
+}
+
+.badge-item__progress[hidden] { display: none; }
+
+/* Az iskola az űrlapban csak olvasható */
+.profile-form__readonly { font-size: 0.9375rem; color: var(--color-text); overflow-wrap: anywhere; }
+.profile-form__link { display: inline-block; margin-top: 4px; font-size: 0.875rem; font-weight: 600; color: var(--color-action); }

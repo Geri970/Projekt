@@ -1,0 +1,107 @@
+/* ==========================================================================
+   teacher-users.css – a tanári Diákok és felhasználók oldal kinézete.
+   A táblázat alapja a Shared/css/tables.css-ben, a személy / pirula / ikongomb / lapozó a components.css-ben van.
+   Mobile-first: az alap a telefonos nézet (a sorok kártyák), 900px felett táblázat.
+   ========================================================================== */
+
+.teacher-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.users-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.users-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Művelet közben letiltott gombok */
+.users-panel .btn:disabled,
+.users-panel .icon-action:disabled,
+.confirm-dialog .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* --- Sor: telefonon kártya --- */
+.user-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "person state"
+    "email  email"
+    "role   date"
+    "actions actions";
+}
+
+.user-row__person { grid-area: person; }
+.user-row__state { grid-area: state; }
+.user-row__email { grid-area: email; font-size: 0.8125rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.user-row__role { grid-area: role; }
+.user-row__date { grid-area: date; font-size: 0.8125rem; color: var(--color-text-muted); }
+.user-row__actions { grid-area: actions; }
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.user-row__note {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: right;
+  color: var(--color-text-muted);
+}
+
+.user-row__note[hidden],
+.user-actions[hidden] {
+  display: none;
+}
+
+/* --- Lábléc: darabszám + lapozó --- */
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pagination-bar__range {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* ===== Számítógépes nézet ===== */
+@media (min-width: 900px) {
+  .teacher-page {
+    gap: 18px;
+  }
+
+  .users-panel {
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .user-table .user-row__email,
+  .user-table .user-row__date {
+    font-size: 0.875rem;
+  }
+
+  .user-table th.user-table__actions-head {
+    text-align: right;
+  }
+
+  .user-row__note {
+    white-space: nowrap;
+  }
+}

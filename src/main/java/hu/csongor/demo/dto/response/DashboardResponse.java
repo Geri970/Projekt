@@ -2,50 +2,73 @@ package hu.csongor.demo.dto.response;
 
 public class DashboardResponse {
 
-    private Long usersSzama;
-    private Long iskolakSzama;
-    private Long szakkorokSzama;
-    private Long jelentkezesekSzama;
-    private Long hirdetmenyekSzama;
-    private Long ertekelesekSzama;
+    private Long users;
+    private Long schools;
+    private Long clubs;
+    private Long registrations;
+    private Long announcements;
+    private Long ratings;
+
+    private Double averageRating;
+
+    private DashboardClubResponse mostPopularClub;
+
+    private DashboardClubResponse bestRatedClub;
 
     public DashboardResponse(
-            Long usersSzama,
-            Long iskolakSzama,
-            Long szakkorokSzama,
-            Long jelentkezesekSzama,
-            Long hirdetmenyekSzama,
-            Long ertekelesekSzama) {
+            Long users,
+            Long schools,
+            Long clubs,
+            Long registrations,
+            Long announcements,
+            Long ratings,
+            Double averageRating,
+            DashboardClubResponse mostPopularClub,
+            DashboardClubResponse bestRatedClub) {
 
-        this.usersSzama = usersSzama;
-        this.iskolakSzama = iskolakSzama;
-        this.szakkorokSzama = szakkorokSzama;
-        this.jelentkezesekSzama = jelentkezesekSzama;
-        this.hirdetmenyekSzama = hirdetmenyekSzama;
-        this.ertekelesekSzama = ertekelesekSzama;
+        this.users = users;
+        this.schools = schools;
+        this.clubs = clubs;
+        this.registrations = registrations;
+        this.announcements = announcements;
+        this.ratings = ratings;
+        this.averageRating = averageRating;
+        this.mostPopularClub = mostPopularClub;
+        this.bestRatedClub = bestRatedClub;
+    }
+    public Long getUsers() {
+        return users;
     }
 
-    public Long getUsersSzama() {
-        return usersSzama;
+    public Long getSchools() {
+        return schools;
     }
 
-    public Long getIskolakSzama() {
-        return iskolakSzama;
+    public Long getClubs() {
+        return clubs;
     }
 
-    public Long getSzakkorokSzama() {
-        return szakkorokSzama;
+    public Long getRegistrations() {
+        return registrations;
     }
 
-    public Long getJelentkezesekSzama() {
-        return jelentkezesekSzama;
+    public Long getAnnouncements() {
+        return announcements;
     }
 
-    public Long getHirdetmenyekSzama() {
-        return hirdetmenyekSzama;
+    public Long getRatings() {
+        return ratings;
     }
 
-    public Long getErtekelesekSzama() {
-        return ertekelesekSzama;
+    public Double getAverageRating() {
+        return averageRating;
+    }
+
+    public DashboardClubResponse getMostPopularClub() {
+        return mostPopularClub;
+    }
+
+    public DashboardClubResponse getBestRatedClub() {
+        return bestRatedClub;
     }
 }

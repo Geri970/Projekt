@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diákok és felhasználók – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/tables.css">
+  <link rel="stylesheet" href="css/teacher-users.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Diákok és felhasználók</h1>
+            <p class="page-header__text" id="users-summary" aria-live="polite">&nbsp;</p>
+          </div>
+        </header>
+
+        <section class="card users-panel" aria-label="Felhasználók">
+          <div class="users-panel__chips" id="user-filter" role="group" aria-label="Szűrés szerepkör szerint">
+            <button class="chip" type="button" data-filter="ALL" aria-pressed="true">Mind</button>
+            <button class="chip" type="button" data-filter="DIAK" aria-pressed="false">Diákok</button>
+            <button class="chip" type="button" data-filter="TANAR" aria-pressed="false">Tanárok</button>
+            <button class="chip" type="button" data-filter="BANNED" aria-pressed="false">Tiltottak</button>
+          </div>
+
+          <!-- Visszajelzés a műveletekről -->
+          <p class="feedback" id="users-feedback" role="status" hidden></p>
+
+          <!-- Hiba az adatok betöltésekor -->
+          <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+            <span id="page-error-text"></span>
+            <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+          </div>
+
+          <div class="empty-state" id="users-empty" hidden>
+            <p id="users-empty-text"></p>
+          </div>
+
+          <table class="data-table user-table" id="user-table">
+            <thead>
+              <tr>
+                <th scope="col" class="data-table__head">Név</th>
+                <th scope="col" class="data-table__head">E-mail</th>
+                <th scope="col" class="data-table__head">Szerepkör</th>
+                <th scope="col" class="data-table__head">Regisztráció</th>
+                <th scope="col" class="data-table__head">Állapot</th>
+                <th scope="col" class="data-table__head user-table__actions-head">Műveletek</th>
+              </tr>
+            </thead>
+            <!-- A sorokat a user-views.js tölti fel -->
+            <tbody id="user-rows"></tbody>
+          </table>
+
+          <div class="pagination-bar">
+            <p class="pagination-bar__range" id="users-range" aria-live="polite"></p>
+            <nav class="pagination" id="pagination" aria-label="Lapozás" hidden></nav>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Megerősítés a művelet előtt (a böngésző saját <dialog> eleme: Esc-re zár, a fókuszt kezeli).
+       A szöveget és a gomb színét a users.js állítja a művelet leírása szerint. -->
+  <dialog class="confirm-dialog" id="action-dialog" aria-labelledby="action-dialog-title">
+    <h2 class="confirm-dialog__title" id="action-dialog-title"></h2>
+    <p class="confirm-dialog__text" id="action-dialog-text"></p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--outline" id="action-abort" type="button">Mégsem</button>
+      <button class="btn btn--small" id="action-confirm" type="button"></button>
+    </div>
+  </dialog>
+
+  <!-- Sablon: a user-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="user-row-template">
+    <tr class="data-table__row user-row">
+      <td class="user-row__person">
+        <div class="person">
+          <span class="person-avatar" data-avatar aria-hidden="true"></span>
+          <strong class="person__name" data-name></strong>
+        </div>
+      </td>
+      <td class="user-row__email" data-email></td>
+      <td class="user-row__role"><span class="status-pill" data-role></span></td>
+      <td class="user-row__date" data-date></td>
+      <td class="user-row__state"><span class="status-pill" data-state></span></td>
+      <td class="user-row__actions">
+        <p class="user-row__note" data-note hidden></p>
+        <div class="user-actions" data-buttons>
+          <button class="btn btn--small btn--outline" type="button" data-role-button></button>
+          <button class="icon-action icon-action--ban" type="button" data-ban-button>
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#ban"></use></svg>
+          </button>
+          <button class="icon-action icon-action--delete" type="button" data-delete-button>
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trash"></use></svg>
+          </button>
+        </div>
+      </td>
+    </tr>
+  </template>
+
+  <script type="module" src="js/users.js"></script>
+</body>
+</html>

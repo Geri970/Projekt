@@ -2,19 +2,21 @@ package hu.csongor.demo.dto.response;
 
 import java.time.LocalDateTime;
 
-public class HirdetmenyResponse {
+public class NoticeResponse {
 
-    private Integer id;
-    private String title;
-    private String content;
-    private Integer teacherId;
-    private Integer schoolId;
-    private LocalDateTime createdAt;
+    private final Integer id;
+    private final String title;
+    private final String content;
+    private final String tipus;
+    private final Integer teacherId;
+    private final Integer schoolId;
+    private final LocalDateTime createdAt;
 
-    public HirdetmenyResponse(
+    public NoticeResponse(
             Integer id,
             String title,
             String content,
+            String tipus,
             Integer teacherId,
             Integer schoolId,
             LocalDateTime createdAt) {
@@ -22,32 +24,23 @@ public class HirdetmenyResponse {
         this.id = id;
         this.title = title;
         this.content = content;
+        this.tipus = tipus;
         this.teacherId = teacherId;
         this.schoolId = schoolId;
         this.createdAt = createdAt;
     }
 
-    public Integer getId() {
-        return id;
-    }
+    public Integer getId() { return id; }
 
-    public String getTitle() {
-        return title;
-    }
+    public String getTitle() { return title; }
 
-    public String getContent() {
-        return content;
-    }
+    public String getContent() { return content; }
 
-    public Integer getTeacherId() {
-        return teacherId;
-    }
+    public String getTipus() { return tipus; }
 
-    public Integer getSchoolId() {
-        return schoolId;
-    }
+    public Integer getTeacherId() { return teacherId; }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
+    public Integer getSchoolId() { return schoolId; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

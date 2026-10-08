@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diákok – Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <a class="stats-back" href="stats.html">← Vissza a statisztikákhoz</a>
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Diákok</h1>
+            <p class="page-header__text">Hányan jelentkeztek, és mennyire aktívak</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+            <p class="stat-tile__label">Diákok száma</p>
+            <p class="stat-tile__number" data-stat="students">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#check"></use></svg></span>
+            <p class="stat-tile__label">Jelentkezett diák</p>
+            <p class="stat-tile__number" data-stat="applied">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clock"></use></svg></span>
+            <p class="stat-tile__label">Még nem jelentkezett</p>
+            <p class="stat-tile__number" data-stat="notApplied">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--danger"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#ban"></use></svg></span>
+            <p class="stat-tile__label">Tiltott diákok</p>
+            <p class="stat-tile__number" data-stat="banned">–</p>
+          </li>
+        </ul>
+        <p class="stats-note">A jelentkezések a te szakköreidre vonatkoznak: akinek itt nincs jelentkezése, az másik tanár szakkörére még jelentkezhetett.</p>
+
+        <div class="stats-grid">
+
+          <section class="card panel panel--col-7" id="registration-panel" aria-labelledby="registration-panel-title">
+            <h2 class="panel__title" id="registration-panel-title">Új diákok havonta</h2>
+            <div data-panel-content hidden>
+              <ul class="chart-legend" aria-label="Jelmagyarázat"><li class="chart-legend__item chart-legend__item--1">Regisztrált diák</li></ul>
+              <div class="line-chart">
+                <svg class="line-chart__svg" data-line-chart role="img" aria-label="Új diák-regisztrációk havonta"></svg>
+                <div class="line-chart__tooltip" data-line-tooltip role="presentation" hidden></div>
+              </div>
+              <!-- A diagram szöveges mása (a pontos számokkal) -->
+              <table class="visually-hidden">
+                <caption>Új diák-regisztrációk havonta</caption>
+                <thead><tr><th scope="col">Hónap</th><th scope="col">Regisztrált diák</th></tr></thead>
+                <tbody data-line-rows></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs diák.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A felhasználók nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-5" id="counts-panel" aria-labelledby="counts-panel-title">
+            <h2 class="panel__title" id="counts-panel-title">Hány szakkörre jelentkeztek?</h2>
+            <ul class="bar-list" id="counts-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs diák.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-12" id="top-panel" aria-labelledby="top-panel-title">
+            <h2 class="panel__title" id="top-panel-title">Legaktívabb diákok</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Legaktívabb diákok" hidden>
+              <table class="stat-table stat-table--ranked">
+                <thead><tr><th scope="col">#</th><th scope="col">Diák</th><th scope="col">Jelentkezés</th><th scope="col">Jóváhagyott</th></tr></thead>
+                <tbody id="top-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még egyetlen diák sem jelentkezett a szakköreidre.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a kirajzoló modulok másolják, és textContent-tel töltik fel (nincs innerHTML) -->
+  <template id="bar-item-template">
+    <li class="bar-item">
+      <span class="bar-item__name" data-name></span>
+      <span class="bar-item__value" data-value></span>
+      <progress class="chart-bar bar-item__bar" data-bar max="100" value="0"></progress>
+    </li>
+  </template>
+
+  <script type="module" src="js/stats-students.js"></script>
+</body>
+</html>

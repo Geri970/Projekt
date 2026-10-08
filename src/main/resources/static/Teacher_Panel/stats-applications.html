@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jelentkezések – Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <a class="stats-back" href="stats.html">← Vissza a statisztikákhoz</a>
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Jelentkezések</h1>
+            <p class="page-header__text">Állapot, időbeli alakulás és elutasítások</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+            <p class="stat-tile__label">Összes jelentkezés</p>
+            <p class="stat-tile__number" data-stat="total">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clock"></use></svg></span>
+            <p class="stat-tile__label">Döntésre vár</p>
+            <p class="stat-tile__number" data-stat="pending">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#check"></use></svg></span>
+            <p class="stat-tile__label">Jóváhagyva</p>
+            <p class="stat-tile__number" data-stat="approved">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--danger"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#ban"></use></svg></span>
+            <p class="stat-tile__label">Elutasítva</p>
+            <p class="stat-tile__number" data-stat="rejected">–</p>
+          </li>
+        </ul>
+        <div class="stats-grid">
+
+          <section class="card panel panel--col-7" id="trend-panel" aria-labelledby="trend-panel-title">
+            <h2 class="panel__title" id="trend-panel-title">Jelentkezések havonta</h2>
+            <div data-panel-content hidden>
+              <ul class="chart-legend" aria-label="Jelmagyarázat"><li class="chart-legend__item chart-legend__item--1">Beérkezett</li><li class="chart-legend__item chart-legend__item--2">Jóváhagyott</li></ul>
+              <div class="line-chart">
+                <svg class="line-chart__svg" data-line-chart role="img" aria-label="Jelentkezések havonta"></svg>
+                <div class="line-chart__tooltip" data-line-tooltip role="presentation" hidden></div>
+              </div>
+              <!-- A diagram szöveges mása (a pontos számokkal) -->
+              <table class="visually-hidden">
+                <caption>Jelentkezések havonta</caption>
+                <thead><tr><th scope="col">Hónap</th><th scope="col">Beérkezett</th><th scope="col">Jóváhagyott</th></tr></thead>
+                <tbody data-line-rows></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs jelentkezés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A jelentkezések nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-5" id="status-panel" aria-labelledby="status-panel-title">
+            <h2 class="panel__title" id="status-panel-title">Állapot szerint</h2>
+            <div class="category" data-panel-content hidden>
+              <div class="donut">
+                <div class="share__donut" data-donut role="img" aria-label="Kördiagram a jelentkezések állapotáról"></div>
+                <p class="donut__center"><strong data-donut-total></strong><span>jelentkezés</span></p>
+              </div>
+              <ul class="share__legend" data-donut-legend></ul>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs jelentkezés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A jelentkezések nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-7" id="rejection-panel" aria-labelledby="rejection-panel-title">
+            <h2 class="panel__title" id="rejection-panel-title">Elutasítási arány szakkörönként</h2>
+            <ul class="bar-list" id="rejection-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs jelentkezés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-5" id="weekday-panel" aria-labelledby="weekday-panel-title">
+            <h2 class="panel__title" id="weekday-panel-title">Jelentkezések a hét napjain</h2>
+            <ul class="bar-list" id="weekday-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs jelentkezés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A jelentkezések nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a kirajzoló modulok másolják, és textContent-tel töltik fel (nincs innerHTML) -->
+  <template id="bar-item-template">
+    <li class="bar-item">
+      <span class="bar-item__name" data-name></span>
+      <span class="bar-item__value" data-value></span>
+      <progress class="chart-bar bar-item__bar" data-bar max="100" value="0"></progress>
+    </li>
+  </template>
+
+  <template id="share-item-template">
+    <li class="share__item">
+      <span class="share__dot" aria-hidden="true"></span>
+      <span class="share__name" data-name></span>
+      <span class="share__percent" data-percent></span>
+    </li>
+  </template>
+
+  <script type="module" src="js/stats-applications.js"></script>
+</body>
+</html>

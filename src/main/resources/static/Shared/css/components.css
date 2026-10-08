@@ -1,0 +1,706 @@
+/* ==========================================================================
+   components.css – több oldalon újrahasznált elemek:
+   ikon, gombok, űrlapmező, hibaüzenetek, elválasztó
+   ========================================================================== */
+
+/* --- Ikon (sprite-ból, lásd assets/icons/icons.svg) --- */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Világos/sötét mód kapcsoló (két gomb: nap és hold) --- */
+.theme-toggle {
+  display: flex;
+  padding: 3px;
+  background: var(--color-toggle-bg);
+  border-radius: 999px;
+}
+
+.theme-toggle__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  color: var(--color-toggle-icon);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* Az aktív gombot a theme.js az aria-pressed="true" értékkel jelöli */
+.theme-toggle__button[aria-pressed="true"] {
+  color: var(--color-toggle-active-icon);
+  background: var(--color-toggle-active-bg);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 15%);
+}
+
+/* --- Gombok: .btn az alap, a módosítók (--primary, --outline) a kinézetet adják --- */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--primary {
+  color: #fff;
+  background: linear-gradient(90deg, var(--color-primary-start), var(--color-primary-end));
+  box-shadow: 0 8px 20px rgb(89 47 232 / 25%);
+}
+
+.btn--outline {
+  height: 50px;
+  color: var(--color-accent-text);
+  background: var(--color-surface);
+  border-color: var(--color-accent);
+}
+
+.btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* --- Űrlapmező: .form-field = mező + üzenet; .input-box = a keretes sor ikonnal --- */
+.form-field {
+  margin: 0;
+}
+
+.input-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 14px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* A keret kiemelkedik, ha a benne lévő mező fókuszt kap */
+.input-box:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.input-box input {
+  flex-grow: 1;
+  min-width: 0;
+  border: none;
+  outline: none; /* a fókuszjelzést a .input-box:focus-within adja */
+  background: transparent;
+  color: var(--color-text);
+}
+
+.input-box input::placeholder {
+  color: var(--color-placeholder);
+}
+
+/* A jelszó megjelenítése gomb a mezőn belül */
+.input-box__toggle {
+  display: flex;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* A szem ikon: jelszó rejtve -> áthúzott szem, jelszó látható -> nyitott szem */
+.input-box__toggle[aria-pressed="false"] .toggle-icon--password-visible,
+.input-box__toggle[aria-pressed="true"] .toggle-icon--password-hidden {
+  display: none;
+}
+
+/* --- Súgó- és hibaüzenet a mező alatt (ugyanaz az elem: alapból súgó, hibánál piros) --- */
+.field-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0 0 4px;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.field-message__icon {
+  display: none;
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+
+.form-field.is-invalid .input-box {
+  background: var(--color-error-bg);
+  border: 1.5px solid var(--color-error-border);
+}
+
+.form-field.is-invalid .field-message {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+.form-field.is-invalid .field-message__icon {
+  display: block;
+}
+
+/* Piros keret üzenet nélkül (az üzenet egy másik mező alatt van) */
+.form-field.is-message-hidden .field-message {
+  display: none;
+}
+
+/* --- Az egész űrlapra vonatkozó hibaüzenet (pl. nincs kapcsolat a szerverrel) --- */
+.form-alert {
+  padding: 12px 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-error);
+  background: var(--color-error-bg);
+  border: 1.5px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+}
+
+.form-alert[hidden] {
+  display: none;
+}
+
+/* --- "vagy" elválasztó vonal --- */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 8px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex-grow: 1;
+  height: 1px;
+  background: var(--color-divider);
+}
+
+/* ==========================================================================
+   A bejelentkezés utáni oldalak közös elemei: kártya, kisebb gomb, szűrő-chip, állapotjelző
+   ========================================================================== */
+
+/* --- Kisebb, tömör gomb (kártyákon). A .btn--action tömör kék, a .btn--outline keretes --- */
+.btn--small {
+  width: auto;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.btn--action {
+  color: var(--color-action-text);
+  background: var(--color-action);
+}
+
+.btn--small.btn--outline {
+  height: 38px;
+  border-width: 1.5px;
+}
+
+/* Veszélyes (visszavonó, törlő) művelet gombja: keretes, piros */
+.btn--small.btn--danger {
+  color: var(--color-status-danger-text);
+  background: transparent;
+  border: 1.5px solid var(--color-status-danger-text);
+}
+
+.btn--small.btn--danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* A nem kattintható (kész / betelt / még nem elérhető) gomb */
+.btn--action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* --- Kártya --- */
+.card {
+  background: var(--color-surface);
+  border-radius: 16px;
+  box-shadow: var(--color-card-shadow);
+}
+
+/* --- Szűrő-chip (pl. Összes / Szakkörök / Sportok). Az aktív chipet az aria-pressed jelöli --- */
+.chip {
+  padding: 7px 14px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-chip-text);
+  background: var(--color-chip-bg);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+  color: var(--color-action-text);
+  background: var(--color-action);
+}
+
+/* --- Állapotjelző "pirula" (jelentkezés állapota stb.) --- */
+.status-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.status-pill--success { color: var(--color-status-success-text); background: var(--color-status-success-bg); }
+.status-pill--warning { color: var(--color-status-warning-text); background: var(--color-status-warning-bg); }
+.status-pill--danger { color: var(--color-status-danger-text); background: var(--color-status-danger-bg); }
+.status-pill--neutral { color: var(--color-status-neutral-text); background: var(--color-status-neutral-bg); }
+
+@media (min-width: 900px) {
+  .chip {
+    padding: 8px 18px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* --- Szekciócím (pl. "Elérhető szakkörök") --- */
+.section-title {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+@media (min-width: 900px) {
+  .section-title {
+    font-size: 1.25rem;
+  }
+}
+
+/* --- Kitöltött csillag (értékelés mellett) --- */
+.icon--star-filled {
+  width: 14px;
+  height: 14px;
+  fill: var(--color-star);
+  stroke: var(--color-star);
+  stroke-width: 1;
+}
+
+
+/* --- Visszajelzés egy művelet után (role="status" elemen) --- */
+.feedback {
+  padding: 10px 14px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+.feedback--success {
+  color: var(--color-status-success-text);
+  background: var(--color-status-success-bg);
+}
+
+.feedback--error {
+  color: var(--color-status-danger-text);
+  background: var(--color-status-danger-bg);
+}
+
+/* --- Oldalfejléc --- */
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.page-header__icon {
+  display: none; /* telefonon a terv csak a címet mutatja */
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  color: var(--color-accent-text);
+  background: var(--color-soft-accent-bg);
+  border-radius: 14px;
+}
+
+.page-header__icon .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.page-header__title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.page-header__text {
+  display: none; /* telefonon a terv nem mutatja a darabszámot */
+  margin-top: 2px;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+/* Az oldalfejléc jobb szélén a "Új szakkör" gomb */
+.page-header__action {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.page-header__action .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+
+
+/* --- Üres állapot és hibasáv (a lista helyén) --- */
+.empty-state {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.error-banner:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Az üres állapotban a gomb a szöveg alatt középen áll */
+.empty-state .btn {
+  margin-top: 12px;
+}
+
+/* --- Megerősítő ablak (<dialog>) --- */
+.confirm-dialog {
+  width: min(92vw, 400px);
+  padding: 20px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgb(15 23 42 / 30%);
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(15 23 42 / 55%);
+}
+
+.confirm-dialog__title {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.confirm-dialog__text {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+@media (min-width: 900px) {
+  .page-header__icon {
+    display: flex;
+  }
+
+  .page-header__title {
+    font-size: 1.625rem;
+    letter-spacing: -0.4px;
+  }
+
+  .page-header__text {
+    display: block;
+  }
+}
+
+/* --- Lapozó --- */
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pagination[hidden] {
+  display: none;
+}
+
+.pagination__button {
+  width: 36px;
+  height: 36px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-chip-text);
+  background: var(--color-surface);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.pagination__button[aria-current="page"] {
+  color: var(--color-action-text);
+  background: var(--color-action);
+}
+
+/* --- Személy: kezdőbetűs kör + név (+ e-mail). Telefonon és számítógépen is ugyanaz --- */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.person__name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.person__email {
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 50%;
+}
+
+/* A kezdőbetű színe a diák azonosítójától függ, így mindig ugyanaz marad */
+.person-avatar--tone-0 { background: #3654f0; }
+.person-avatar--tone-1 { background: #15803d; }
+.person-avatar--tone-2 { background: #7c4dde; }
+.person-avatar--tone-3 { background: #be123c; }
+.person-avatar--tone-4 { background: #c2410c; }
+.person-avatar--tone-5 { background: #0e7490; }
+
+/* --- Választott avatar: háttérszín (osztály a színkulcsból) és a kép ---
+   Minden szín fehér képpel is eléri a 4,5:1 kontrasztot. Az --avatar-bg a sprite részleteit (pl. a szemeket) is festi. */
+.avatar-color--blue { --avatar-bg: #2563eb; }
+.avatar-color--indigo { --avatar-bg: #4338ca; }
+.avatar-color--purple { --avatar-bg: #7c3aed; }
+.avatar-color--fuchsia { --avatar-bg: #a21caf; }
+.avatar-color--pink { --avatar-bg: #be185d; }
+.avatar-color--red { --avatar-bg: #dc2626; }
+.avatar-color--orange { --avatar-bg: #c2410c; }
+.avatar-color--amber { --avatar-bg: #b45309; }
+.avatar-color--lime { --avatar-bg: #4d7c0f; }
+.avatar-color--green { --avatar-bg: #15803d; }
+.avatar-color--teal { --avatar-bg: #0f766e; }
+.avatar-color--cyan { --avatar-bg: #0e7490; }
+.avatar-color--sky { --avatar-bg: #0369a1; }
+.avatar-color--brown { --avatar-bg: #78350f; }
+.avatar-color--slate { --avatar-bg: #475569; }
+.avatar-color--graphite { --avatar-bg: #1f2937; }
+
+.person-avatar[class*="avatar-color--"] { background: var(--avatar-bg); }
+
+.avatar__glyph {
+  width: 64%;
+  height: 64%;
+}
+
+/* --- Szerepkör-pirulák (a status-pill mellé: .status-pill.status-pill--role-teacher) --- */
+.status-pill--role-student { color: var(--color-role-student-text); background: var(--color-role-student-bg); }
+.status-pill--role-teacher { color: var(--color-role-teacher-text); background: var(--color-role-teacher-bg); }
+.status-pill--role-admin { color: var(--color-role-admin-text); background: var(--color-role-admin-bg); }
+
+/* --- Ikongombok egy sor végén (szerkesztés, törlés, tiltás...). A gombnak aria-label kell. --- */
+.icon-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.icon-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--color-accent-text);
+  background: var(--color-soft-accent-bg);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.icon-action .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-action--applicants {
+  color: #6d3fd8;
+  background: #ede6ff;
+}
+
+.icon-action--delete {
+  color: var(--color-status-danger-text);
+  background: var(--color-status-danger-bg);
+}
+
+:root[data-theme="dark"] .icon-action--applicants {
+  color: #c4b0ff;
+  background: #2a2150;
+}
+
+.icon-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.icon-action--ban {
+  color: var(--color-status-warning-text);
+  background: var(--color-status-warning-bg);
+}
+
+/* --- Összesítő csempék: telefonon három egymás melletti, kompakt csempe --- */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "icon" "number" "label";
+  justify-items: start;
+  row-gap: 2px;
+  padding: 10px;
+  background: var(--color-surface);
+  border-radius: 14px;
+  box-shadow: var(--color-card-shadow);
+}
+
+.stat-tile__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-area: icon;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  border-radius: 10px;
+}
+
+.stat-tile__icon .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+}
+
+.stat-tile__icon--warning { background: var(--color-status-warning-bar); }
+.stat-tile__icon--success { background: var(--color-status-success-bar); }
+.stat-tile__icon--danger { background: var(--color-status-danger-bar); }
+
+.stat-tile__label {
+  grid-area: label;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.stat-tile__number {
+  grid-area: number;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* Telefon és számítógép között a csempe ikonja a szám mellé kerül */
+@media (min-width: 600px) {
+  .stat-tile {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "icon number" "icon label";
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .stat-tiles {
+    gap: 16px;
+  }
+
+  .stat-tile {
+    column-gap: 16px;
+    padding: 18px 20px;
+    border-radius: 16px;
+  }
+
+  .stat-tile__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  .stat-tile__icon .icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .stat-tile__label {
+    font-size: 0.8125rem;
+  }
+
+  .stat-tile__number {
+    font-size: 1.75rem;
+  }
+}

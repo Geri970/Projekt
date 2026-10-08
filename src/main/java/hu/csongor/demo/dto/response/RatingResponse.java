@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 public class RatingResponse {
 
     private Integer id;
+    private Integer clubId;
     private Integer star;
     private String opinion;
     private String userName;
@@ -13,6 +14,7 @@ public class RatingResponse {
 
     public RatingResponse(
             Integer id,
+            Integer clubId,
             Integer star,
             String opinion,
             String userName,
@@ -20,6 +22,7 @@ public class RatingResponse {
             LocalDateTime createdAt) {
 
         this.id = id;
+        this.clubId = clubId;
         this.star = star;
         this.opinion = opinion;
         this.userName = userName;
@@ -29,6 +32,10 @@ public class RatingResponse {
 
     public Integer getId() {
         return id;
+    }
+
+    public Integer getClubId() {
+        return clubId;
     }
 
     public Integer getStar() {

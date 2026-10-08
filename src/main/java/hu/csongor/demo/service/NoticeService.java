@@ -1,235 +1,169 @@
 package hu.csongor.demo.service;
 
-import hu.csongor.demo.entity.Notice;
-import hu.csongor.demo.entity.School;
-import hu.csongor.demo.entity.User;
-
-import hu.csongor.demo.repository.NoticeRepository;
-import hu.csongor.demo.repository.SchoolRepository;
-import hu.csongor.demo.repository.UserRepository;
+import hu.csongor.demo.dto.request.NoticeRequest;
 import hu.csongor.demo.dto.response.NoticeResponse;
-
-import java.util.List;
-
+import hu.csongor.demo.entity.Notice;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.NoticeRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
 
 @Service
-public class HirdetmenyService {
+public class NoticeService {
+
+    private static final int MAX_TITLE_LENGTH = 100;
+    private static final int MAX_CONTENT_LENGTH = 1000;
+    private static final String DEFAULT_TIPUS = "INFORMACIO";
+    private static final List<String> TIPUSOK = List.of("FONTOS", DEFAULT_TIPUS, "ESEMENY");
+
     private final NoticeRepository noticeRepository;
     private final UserRepository userRepository;
-    private final SchoolRepository schoolRepository;
+    private final SchoolResolver schoolResolver;
 
-    public HirdetmenyService(
+    public NoticeService(
             NoticeRepository noticeRepository,
             UserRepository userRepository,
-            SchoolRepository schoolRepository) {
+            SchoolResolver schoolResolver) {
 
         this.noticeRepository = noticeRepository;
         this.userRepository = userRepository;
-        this.schoolRepository = schoolRepository;
+        this.schoolResolver = schoolResolver;
     }
-    public Object createHirdetmeny(
-            Notice notice) {
 
+    // --- Lekérdezések ---
 
-        if(notice.getTitle() == null ||
-                notice.getTitle().isBlank()) {
+    public List<NoticeResponse> getAllHirdetmenyek() {
+        return toResponses(noticeRepository.findByIsDeletedFalse());
+    }
 
-            return "A cím megadása kötelező!";
+    public List<NoticeResponse> getSchoolHirdetmenyek(Integer schoolId) {
+        return toResponses(noticeRepository.findBySchoolIdAndIsDeletedFalse(schoolId));
+    }
+
+    public List<NoticeResponse> getTeacherHirdetmenyek(Integer teacherId) {
+        return toResponses(noticeRepository.findByTeacherIdAndIsDeletedFalse(teacherId));
+    }
+
+    // --- Létrehozás, módosítás, törlés (tanári oldal) ---
+
+    public NoticeResponse createHirdetmeny(NoticeRequest request) {
+
+        validate(request);
+        requireTeacher(request.getTeacherId(), "Csak tanár hozhat létre hirdetményt!");
+
+        Notice notice = new Notice();
+        notice.setTeacherId(request.getTeacherId());
+        notice.setSchoolId(schoolResolver.resolve(request.getSchoolId(), request.getTeacherId(), () -> noticeRepository
+                .findByTeacherIdAndIsDeletedFalse(request.getTeacherId())
+                .stream()
+                .map(Notice::getSchoolId)
+                .filter(Objects::nonNull)
+                .findFirst()));
+        notice.setCreatedAt(LocalDateTime.now().withNano(0));
+        notice.setIsDeleted(false);
+        copyFields(notice, request);
+
+        return toResponse(noticeRepository.save(notice));
+    }
+
+    public NoticeResponse updateHirdetmeny(Integer id, NoticeRequest request) {
+
+        validate(request);
+        Notice notice = findOwnNotice(id, request.getTeacherId(), "Csak a létrehozó tanár módosíthatja a hirdetményt!");
+
+        copyFields(notice, request);
+        return toResponse(noticeRepository.save(notice));
+    }
+
+    // "Soft delete": a sor megmarad, csak töröltnek jelöljük
+    public void torles(Integer id, Integer teacherId) {
+
+        Notice notice = findOwnNotice(id, teacherId, "Csak a létrehozó tanár törölheti a hirdetményt!");
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        notice.setIsDeleted(true);
+        notice.setDeletedAt(now);
+        notice.setUpdatedAt(now);
+        noticeRepository.save(notice);
+    }
+
+    // --- Segédmetódusok ---
+
+    private void validate(NoticeRequest request) {
+
+        checkText("title", request.getTitle(), MAX_TITLE_LENGTH, "A cím");
+        checkText("content", request.getContent(), MAX_CONTENT_LENGTH, "A szöveg");
+
+        if (request.getTipus() != null && !TIPUSOK.contains(request.getTipus())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "tipus", "A típus FONTOS, INFORMACIO vagy ESEMENY lehet!");
         }
+    }
 
-        if(notice.getContent() == null ||
-                notice.getContent().isBlank()) {
+    private void checkText(String field, String value, int maxLength, String label) {
 
-            return "A tartalom megadása kötelező!";
+        if (value == null || value.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field, label + " megadása kötelező!");
         }
+        if (value.trim().length() > maxLength) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field,
+                    label + " legfeljebb " + maxLength + " karakter lehet!");
+        }
+    }
+
+    private void copyFields(Notice notice, NoticeRequest request) {
+
+        notice.setTitle(request.getTitle().trim());
+        notice.setContent(request.getContent().trim());
+        notice.setTipus(request.getTipus() != null ? request.getTipus() : DEFAULT_TIPUS);
+        notice.setUpdatedAt(LocalDateTime.now().withNano(0));
+    }
+
+    private User requireTeacher(Integer teacherId, String forbiddenMessage) {
 
         User teacher = userRepository
-                .findById(
-                        notice.getTeacherId()
-                )
-                .orElse(null);
+                .findById(teacherId == null ? -1 : teacherId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen tanár!"));
 
-        if(teacher == null) {
-
-            return "Nincs ilyen tanár!";
+        if (!"TANAR".equals(teacher.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, forbiddenMessage);
         }
-
-        if(!teacher.getRole()
-                .equals("TANAR")) {
-
-            return "Csak tanár hozhat létre hirdetményt!";
-        }
-
-        School school = schoolRepository
-                .findById(
-                        notice.getSchoolId()
-                )
-                .orElse(null);
-
-        if(school == null) {
-
-            return "Nincs ilyen iskola!";
-        }
-
-        if(Boolean.TRUE.equals(
-                school.getIsDeleted())) {
-
-            return "Az iskola törölve van!";
-        }
-
-        notice.setCreatedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        notice.setUpdatedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        notice.setIsDeleted(false);
-
-        return noticeRepository.save(
-                notice
-        );
-    }
-    public List<NoticeResponse>
-    getAllHirdetmenyek() {
-
-        List<Notice> hirdetmenyek =
-                noticeRepository
-                        .findByIsDeletedFalse();
-
-        return hirdetmenyek.stream()
-                .map(notice ->
-                        new NoticeResponse(
-                                notice.getId(),
-                                notice.getTitle(),
-                                notice.getContent(),
-                                notice.getTeacherId(),
-                                notice.getSchoolId(),
-                                notice.getCreatedAt()
-                        ))
-                .toList();
-    }
-    public List<NoticeResponse>
-    getSchoolHirdetmenyek(
-            Integer schoolId) {
-
-        return noticeRepository
-                .findBySchoolIdAndIsDeletedFalse(
-                        schoolId
-                )
-                .stream()
-                .map(notice ->
-                        new NoticeResponse(
-                                notice.getId(),
-                                notice.getTitle(),
-                                notice.getContent(),
-                                notice.getTeacherId(),
-                                notice.getSchoolId(),
-                                notice.getCreatedAt()
-                        ))
-                .toList();
-    }
-    public List<NoticeResponse>
-    getTeacherHirdetmenyek(
-            Integer teacherId) {
-
-        return noticeRepository
-                .findByTeacherIdAndIsDeletedFalse(
-                        teacherId
-                )
-                .stream()
-                .map(notice ->
-                        new NoticeResponse(
-                                notice.getId(),
-                                notice.getTitle(),
-                                notice.getContent(),
-                                notice.getTeacherId(),
-                                notice.getSchoolId(),
-                                notice.getCreatedAt()
-                        ))
-                .toList();
-    }
-    public String updateHirdetmeny(
-            Integer id,
-            Notice ujAdatok) {
-
-        Notice notice =
-                noticeRepository
-                        .findById(id)
-                        .orElse(null);
-
-        if(notice == null) {
-            return "Nincs ilyen hirdetmény!";
-        }
-
-        if(!notice.getTeacherId()
-                .equals(ujAdatok.getTeacherId())) {
-
-            return "Csak a létrehozó tanár módosíthatja a hirdetményt!";
-        }
-
-        if(ujAdatok.getTitle() == null ||
-                ujAdatok.getTitle().isBlank()) {
-
-            return "A cím megadása kötelező!";
-        }
-
-        if(ujAdatok.getContent() == null ||
-                ujAdatok.getContent().isBlank()) {
-
-            return "A tartalom megadása kötelező!";
-        }
-
-        notice.setTitle(
-                ujAdatok.getTitle()
-        );
-
-        notice.setContent(
-                ujAdatok.getContent()
-        );
-
-        notice.setUpdatedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        noticeRepository.save(
-                notice
-        );
-
-        return "Hirdetmény módosítva!";
+        return teacher;
     }
 
-    public String torles(
-            Integer id) {
+    // A hirdetmény, ha létezik (nem törölt) és az adott tanáré
+    private Notice findOwnNotice(Integer id, Integer teacherId, String forbiddenMessage) {
 
-        Notice notice =
-                noticeRepository
-                        .findById(id)
-                        .orElse(null);
+        requireTeacher(teacherId, forbiddenMessage);
 
-        if(notice == null) {
-            return "Nincs ilyen hirdetmény!";
+        Notice notice = noticeRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen hirdetmény!"));
+
+        if (!Objects.equals(notice.getTeacherId(), teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, forbiddenMessage);
         }
-
-        notice.setIsDeleted(true);
-
-        notice.setDeletedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        notice.setUpdatedAt(
-                LocalDateTime.now().withNano(0)
-        );
-
-        noticeRepository.save(
-                notice
-        );
-
-        return "Hirdetmény törölve!";
+        return notice;
     }
 
+    private List<NoticeResponse> toResponses(List<Notice> notices) {
+        return notices.stream().map(this::toResponse).toList();
+    }
+
+    private NoticeResponse toResponse(Notice notice) {
+        return new NoticeResponse(
+                notice.getId(),
+                notice.getTitle(),
+                notice.getContent(),
+                notice.getTipus() != null ? notice.getTipus() : DEFAULT_TIPUS,
+                notice.getTeacherId(),
+                notice.getSchoolId(),
+                notice.getCreatedAt());
+    }
 }

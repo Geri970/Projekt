@@ -11,6 +11,11 @@ public interface UserRepository
 
     boolean existsByEmail(String email);
 
+    // A profil módosításakor a saját rekordot nem számítjuk ütközésnek
+    boolean existsByNameAndIdNot(String name, Integer id);
+
+    boolean existsByEmailAndIdNot(String email, Integer id);
+
     User findByName(String name);
 
     Integer countByRole(String role);

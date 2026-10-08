@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "hirdetmenyek")
-public class Hirdetmeny {
+public class Notice {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -15,6 +15,9 @@ public class Hirdetmeny {
     private String title;
 
     private String content;
+
+    // FONTOS / INFORMACIO / ESEMENY (migration_tipus.sql); NULL esetén INFORMACIO
+    private String tipus;
 
     @Column(name = "teacher_id")
     private Integer teacherId;
@@ -34,7 +37,7 @@ public class Hirdetmeny {
     @Column(name = "is_deleted")
     private Boolean isDeleted;
 
-    public Hirdetmeny() {
+    public Notice() {
     }
     public Integer getId() {
         return id;
@@ -58,6 +61,14 @@ public class Hirdetmeny {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public String getTipus() {
+        return tipus;
+    }
+
+    public void setTipus(String tipus) {
+        this.tipus = tipus;
     }
 
     public Integer getTeacherId() {

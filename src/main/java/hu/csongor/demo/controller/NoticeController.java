@@ -1,74 +1,56 @@
 package hu.csongor.demo.controller;
 
-import hu.csongor.demo.dto.response.HirdetmenyResponse;
-import hu.csongor.demo.entity.Hirdetmeny;
-import hu.csongor.demo.service.HirdetmenyService;
+import hu.csongor.demo.dto.request.NoticeRequest;
+import hu.csongor.demo.dto.response.NoticeResponse;
+import hu.csongor.demo.service.NoticeService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/hirdetmeny")
-public class HirdetmenyController {
+public class NoticeController {
 
-    private final HirdetmenyService hirdetmenyService;
+    private final NoticeService noticeService;
 
-    public HirdetmenyController(
-            HirdetmenyService hirdetmenyService) {
-
-        this.hirdetmenyService = hirdetmenyService;
+    public NoticeController(NoticeService noticeService) {
+        this.noticeService = noticeService;
     }
 
     @PostMapping
-    public Object createHirdetmeny(
-            @RequestBody Hirdetmeny hirdetmeny) {
+    public ResponseEntity<NoticeResponse> createHirdetmeny(@RequestBody NoticeRequest request) {
 
-        return hirdetmenyService
-                .createHirdetmeny(hirdetmeny);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(noticeService.createHirdetmeny(request));
     }
 
     @GetMapping
-    public List<HirdetmenyResponse>
-    getAllHirdetmenyek() {
-
-        return hirdetmenyService
-                .getAllHirdetmenyek();
+    public List<NoticeResponse> getAllHirdetmenyek() {
+        return noticeService.getAllHirdetmenyek();
     }
 
     @GetMapping("/school/{id}")
-    public List<HirdetmenyResponse>
-    getSchoolHirdetmenyek(
-            @PathVariable Integer id) {
-
-        return hirdetmenyService
-                .getSchoolHirdetmenyek(id);
+    public List<NoticeResponse> getSchoolHirdetmenyek(@PathVariable Integer id) {
+        return noticeService.getSchoolHirdetmenyek(id);
     }
 
     @GetMapping("/teacher/{id}")
-    public List<HirdetmenyResponse>
-    getTeacherHirdetmenyek(
-            @PathVariable Integer id) {
+    public List<NoticeResponse> getTeacherHirdetmenyek(@PathVariable Integer id) {
+        return noticeService.getTeacherHirdetmenyek(id);
+    }
 
-        return hirdetmenyService
-                .getTeacherHirdetmenyek(id);
+    @PutMapping("/{id}")
+    public NoticeResponse updateHirdetmeny(@PathVariable Integer id, @RequestBody NoticeRequest request) {
+        return noticeService.updateHirdetmeny(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public String torles(
-            @PathVariable Integer id) {
+    public ResponseEntity<Void> torles(@PathVariable Integer id, @RequestParam Integer teacherId) {
 
-        return hirdetmenyService
-                .torles(id);
-    }
-    @PutMapping("/{id}")
-    public String updateHirdetmeny(
-            @PathVariable Integer id,
-            @RequestBody Hirdetmeny ujAdatok){
-
-        return hirdetmenyService
-                .updateHirdetmeny(
-                        id,
-                        ujAdatok
-                );
+        noticeService.torles(id, teacherId);
+        return ResponseEntity.noContent().build();
     }
 }

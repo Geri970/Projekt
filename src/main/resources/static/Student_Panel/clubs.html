@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Szakkörök – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/club-card.css">
+  <link rel="stylesheet" href="css/clubs.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="clubs-page">
+
+        <!-- Oldalfejléc -->
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Szakkörök és sportok</h1>
+            <p class="page-header__text" id="clubs-count" aria-live="polite">&nbsp;</p>
+          </div>
+        </header>
+
+        <!-- Szűrők -->
+        <!-- TODO-BACKEND: a szakkör kategóriája (kategoria) a back-endben még nincs, addig minden "Szakkör".
+             A terv "Versenyek" szűrője egyelőre nincs benne (nincs hozzá adat). -->
+        <section class="card filters" aria-label="Szűrők">
+          <div class="filters__chips" id="category-filter" role="group" aria-label="Szűrés kategória szerint">
+            <button class="chip" type="button" data-category="ALL" aria-pressed="true">Összes</button>
+            <button class="chip" type="button" data-category="SZAKKOR" aria-pressed="false">Szakkörök</button>
+            <button class="chip" type="button" data-category="SPORT" aria-pressed="false">Sportok</button>
+          </div>
+          <div class="filters__selects">
+            <label class="visually-hidden" for="filter-day">Nap</label>
+            <select id="filter-day"><option value="">Nap: bármelyik</option></select>
+            <label class="visually-hidden" for="filter-place">Helyszín</label>
+            <select id="filter-place"><option value="">Helyszín: bármelyik</option></select>
+            <label class="visually-hidden" for="club-sort">Rendezés</label>
+            <select id="club-sort">
+              <option value="popularity">Népszerűség szerint</option>
+              <option value="rating">Értékelés szerint</option>
+              <option value="name">Név szerint</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Visszajelzés a műveletekről (pl. sikeres jelentkezés) -->
+        <p class="feedback" id="clubs-feedback" role="status" hidden></p>
+
+        <!-- Hiba az adatok betöltésekor -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <!-- Szakkörkártyák (a club-card.js tölti fel) -->
+        <section aria-label="Szakkörök">
+          <div class="club-grid" id="club-list" aria-busy="true"></div>
+          <p class="empty-state" id="club-empty" hidden>Nincs a szűrésnek megfelelő szakkör.</p>
+        </section>
+
+        <nav class="pagination" id="pagination" aria-label="Lapozás" hidden></nav>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <script type="module" src="js/clubs.js"></script>
+</body>
+</html>

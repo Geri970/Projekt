@@ -1,0 +1,111 @@
+/* ==========================================================================
+   forms.css – az egyszerű, ikon nélküli űrlapok közös kinézete (tanári szakkör- és hirdetmény-űrlap).
+   Az űrlap eleme kapja a .plain-form osztályt. A .form-field, .input-box, .field-message alapja a components.css-ben van.
+   ========================================================================== */
+
+/* A mezőkben a bevitel kitölti a keretet (a belépő oldal ikonos mezőjének megfelelője, ikon nélkül) */
+.plain-form .input-box {
+  height: 46px;
+}
+
+.plain-form .input-box input,
+.plain-form .input-box select,
+.plain-form .input-box textarea {
+  flex-grow: 1;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  outline: none; /* a fókuszjelzést a .input-box:focus-within adja */
+}
+
+/* A mező címkéje (a legend is ezt használja a rádiócsoportoknál) */
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.plain-form .input-box select option {
+  color: initial;
+}
+
+.input-box--multiline {
+  height: auto;
+  padding: 10px 14px;
+}
+
+.plain-form .input-box--multiline {
+  height: auto;
+}
+
+.input-box--multiline textarea {
+  resize: vertical;
+}
+
+.plain-form .form-field.is-invalid .input-box {
+  background: var(--color-error-bg);
+}
+
+/* --- Kategória: két egymás melletti választókártya (rádiógombok) --- */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.segmented .field-label {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.segmented__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-chip-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* A rádiógomb maga rejtett, de a billentyűzettel elérhető; az állapotát a kártya mutatja */
+.segmented__option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.segmented__option:has(input:checked) {
+  color: var(--color-accent-text);
+  background: var(--color-soft-accent-bg);
+  border: 2px solid var(--color-accent);
+}
+
+.segmented__option:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+/* --- Címke és a karakterszámláló egy sorban --- */
+.field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.char-counter { font-size: 0.75rem; color: var(--color-text-muted); }

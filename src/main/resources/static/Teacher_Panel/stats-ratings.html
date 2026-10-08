@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Értékelések – Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <a class="stats-back" href="stats.html">← Vissza a statisztikákhoz</a>
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Értékelések</h1>
+            <p class="page-header__text">Csillagok, vélemények és a legjobb szakkörök</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></span>
+            <p class="stat-tile__label">Értékelések száma</p>
+            <p class="stat-tile__number" data-stat="ratingCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></span>
+            <p class="stat-tile__label">Átlagos értékelés</p>
+            <p class="stat-tile__number" data-stat="averageRating">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trophy"></use></svg></span>
+            <p class="stat-tile__label">5 csillagos arány</p>
+            <p class="stat-tile__number" data-stat="fiveStar">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+            <p class="stat-tile__label">Értékelt szakkörök</p>
+            <p class="stat-tile__number" data-stat="ratedClubs">–</p>
+          </li>
+        </ul>
+        <p class="stats-note">A zárójelben az értékelések száma áll.</p>
+
+        <div class="stats-grid">
+
+          <section class="card panel panel--col-5" id="stars-panel" aria-labelledby="stars-panel-title">
+            <h2 class="panel__title" id="stars-panel-title">Csillagok eloszlása</h2>
+            <ul class="bar-list" id="stars-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nem érkezett értékelés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az értékelések nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-7" id="opinions-panel" aria-labelledby="opinions-panel-title">
+            <h2 class="panel__title" id="opinions-panel-title">Legutóbbi vélemények</h2>
+            <ul class="opinion-list" id="opinion-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nem érkezett vélemény.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az értékelések nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-6" id="best-panel" aria-labelledby="best-panel-title">
+            <h2 class="panel__title" id="best-panel-title">Legjobban értékelt szakkörök</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Legjobban értékelt szakkörök" hidden>
+              <table class="stat-table stat-table--ranked">
+                <thead><tr><th scope="col">#</th><th scope="col">Szakkör</th><th scope="col">Értékelés</th><th scope="col">Résztvevő</th><th scope="col">Telítettség</th></tr></thead>
+                <tbody id="best-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nem érkezett értékelés a szakköreidre.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-6" id="worst-panel" aria-labelledby="worst-panel-title">
+            <h2 class="panel__title" id="worst-panel-title">Legkevésbé jól értékelt szakkörök</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Legkevésbé jól értékelt szakkörök" hidden>
+              <table class="stat-table stat-table--ranked">
+                <thead><tr><th scope="col">#</th><th scope="col">Szakkör</th><th scope="col">Értékelés</th><th scope="col">Résztvevő</th><th scope="col">Telítettség</th></tr></thead>
+                <tbody id="worst-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nem érkezett értékelés a szakköreidre.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a kirajzoló modulok másolják, és textContent-tel töltik fel (nincs innerHTML) -->
+  <template id="bar-item-template">
+    <li class="bar-item">
+      <span class="bar-item__name" data-name></span>
+      <span class="bar-item__value" data-value></span>
+      <progress class="chart-bar bar-item__bar" data-bar max="100" value="0"></progress>
+    </li>
+  </template>
+
+  <template id="opinion-template">
+    <li class="opinion">
+      <p class="opinion__head">
+        <span class="opinion__stars" aria-hidden="true" data-stars></span>
+        <span class="visually-hidden" data-stars-text></span>
+        <strong data-club></strong>
+      </p>
+      <p class="opinion__text" data-text></p>
+      <p class="opinion__meta" data-meta></p>
+    </li>
+  </template>
+
+  <script type="module" src="js/stats-ratings.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tanárok – Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <a class="stats-back" href="stats.html">← Vissza a statisztikákhoz</a>
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Tanárok</h1>
+            <p class="page-header__text">Ki hány szakkört vezet, és milyen eredménnyel</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+            <p class="stat-tile__label">Szakkört vezető tanár</p>
+            <p class="stat-tile__number" data-stat="teachers">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+            <p class="stat-tile__label">Szakkör tanáronként</p>
+            <p class="stat-tile__number" data-stat="average">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trophy"></use></svg></span>
+            <p class="stat-tile__label">Legtöbb szakkör egy tanárnál</p>
+            <p class="stat-tile__number" data-stat="most">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#bar-chart"></use></svg></span>
+            <p class="stat-tile__label">Átlagos telítettség</p>
+            <p class="stat-tile__number" data-stat="fill">–</p>
+          </li>
+        </ul>
+        <p class="stats-note">A rendszer összes szakköréből számolva (nem csak a tieidből).</p>
+
+        <div class="stats-grid">
+
+          <section class="card panel panel--col-6" id="count-panel" aria-labelledby="count-panel-title">
+            <h2 class="panel__title" id="count-panel-title">Vezetett szakkörök száma</h2>
+            <ul class="bar-list" id="count-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakkör a rendszerben.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-6" id="rating-panel" aria-labelledby="rating-panel-title">
+            <h2 class="panel__title" id="rating-panel-title">Átlagos értékelés tanáronként</h2>
+            <ul class="bar-list" id="rating-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nem érkezett értékelés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-12" id="teachers-panel" aria-labelledby="teachers-panel-title">
+            <h2 class="panel__title" id="teachers-panel-title">Tanárok összehasonlítása</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Tanárok összehasonlítása" hidden>
+              <table class="stat-table">
+                <thead><tr><th scope="col">Tanár</th><th scope="col">Szakkör</th><th scope="col">Férőhely</th><th scope="col">Foglalt</th><th scope="col">Telítettség</th><th scope="col">Értékelés</th></tr></thead>
+                <tbody id="teacher-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakkör a rendszerben.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a kirajzoló modulok másolják, és textContent-tel töltik fel (nincs innerHTML) -->
+  <template id="bar-item-template">
+    <li class="bar-item">
+      <span class="bar-item__name" data-name></span>
+      <span class="bar-item__value" data-value></span>
+      <progress class="chart-bar bar-item__bar" data-bar max="100" value="0"></progress>
+    </li>
+  </template>
+
+  <script type="module" src="js/stats-teachers.js"></script>
+</body>
+</html>

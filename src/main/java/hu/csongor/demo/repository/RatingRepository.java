@@ -3,6 +3,7 @@ package hu.csongor.demo.repository;
 import hu.csongor.demo.entity.Rating;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface RatingRepository
@@ -10,14 +11,21 @@ public interface RatingRepository
 
     List<Rating> findByIsDeletedFalse();
 
-    List<Rating> findBySzakkorIdAndIsDeletedFalse(
+    List<Rating> findByClubIdAndIsDeletedFalse(
             Integer szakkorId);
+
+    // Több szakkör értékelései egyszerre (a tanári statisztikához)
+    List<Rating> findByClubIdInAndIsDeletedFalse(
+            Collection<Integer> szakkorIds);
 
     List<Rating> findByUserIdAndIsDeletedFalse(
             Integer userId);
 
-    boolean existsByUserIdAndSzakkorId(
+    boolean existsByUserIdAndClubId(
             Integer userId,
-            Integer szakkorId);
+            Integer clubId);
 
+    boolean existsByUserIdAndClubIdAndIsDeletedFalse(
+            Integer userId,
+            Integer clubId);
 }

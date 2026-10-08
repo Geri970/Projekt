@@ -1,0 +1,200 @@
+/* ==========================================================================
+   teacher-notices.css – a tanári Hirdetmények oldal kinézete.
+   Az oldalfejléc, kártya, chip, ikongomb, üres állapot és az űrlapmezők a Shared/css-ből jönnek.
+   Mobile-first: az alap egy oszlop (lista, alatta az űrlap), 1000px felett lista + űrlap egymás mellett.
+   ========================================================================== */
+
+.teacher-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A hirdetménytípusok színei (Figma): sáv, kör- és pirulahát, jelölőszín. Sötét módban sötétebb hátterek. */
+.teacher-page {
+  --notice-important-bar: #e2405e;
+  --notice-important-bg: #fde2e6;
+  --notice-important-fg: #be123c;
+  --notice-info-bar: #3654f0;
+  --notice-info-bg: #dbe7ff;
+  --notice-info-fg: #1d4ed8;
+  --notice-event-bar: #16a34a;
+  --notice-event-bg: #dcf5e4;
+  --notice-event-fg: #15803d;
+}
+
+:root[data-theme="dark"] .teacher-page {
+  --notice-important-bg: #4a1d27;
+  --notice-important-fg: #ff9fb0;
+  --notice-info-bg: #1e2a5c;
+  --notice-info-fg: #9db6ff;
+  --notice-event-bg: #14381f;
+  --notice-event-fg: #86e0a3;
+}
+
+/* --- Elrendezés --- */
+.notices-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notices-list-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.notices-list-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A [hidden] attribútum az itteni display szabályok miatt ne veszítsen */
+.teacher-page [hidden] { display: none !important; }
+
+/* --- Hirdetménykártyák --- */
+.notice-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice {
+  --notice-bar: var(--notice-info-bar);
+  --notice-bg: var(--notice-info-bg);
+  --notice-fg: var(--notice-info-fg);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon body" "actions actions";
+  gap: 10px 12px;
+  padding: 14px 16px;
+  border-left: 5px solid var(--notice-bar);
+}
+
+.notice--important { --notice-bar: var(--notice-important-bar); --notice-bg: var(--notice-important-bg); --notice-fg: var(--notice-important-fg); }
+.notice--event { --notice-bar: var(--notice-event-bar); --notice-bg: var(--notice-event-bg); --notice-fg: var(--notice-event-fg); }
+
+.notice__icon {
+  grid-area: icon;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--notice-fg);
+  background: var(--notice-bg);
+  border-radius: 50%;
+}
+
+.notice__icon .icon { width: 20px; height: 20px; }
+
+.notice__body { grid-area: body; min-width: 0; }
+
+.notice__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.notice__title {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.notice__type {
+  padding: 2px 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--notice-fg);
+  background: var(--notice-bg);
+  border-radius: 999px;
+}
+
+.notice__content {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  white-space: pre-line; /* a szövegben írt sortörések megmaradnak */
+}
+
+.notice__meta {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.notice__actions { grid-area: actions; }
+
+/* --- Űrlap --- */
+.notice-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+}
+
+.notice-form__title {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.notice-form__actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+
+.notice-form__submit { flex: 1; }
+
+/* Három egymás melletti típusválasztó */
+.segmented--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.segmented--three .segmented__option { font-size: 0.8125rem; }
+
+/* A "Fontos" kiválasztva piros, mint a hozzá tartozó kártya */
+.segmented__option--important:has(input:checked) {
+  color: var(--notice-important-fg);
+  background: var(--notice-important-bg);
+  border-color: var(--notice-important-bar);
+}
+
+.teacher-page .btn:disabled { cursor: not-allowed; }
+
+@media (min-width: 600px) {
+  .notice { grid-template-areas: "icon body actions"; grid-template-columns: auto minmax(0, 1fr) auto; }
+
+  .notice__actions { flex-direction: column; justify-content: flex-start; }
+
+  .notice-form__actions { flex-direction: row; }
+}
+
+/* Számítógépen a lista és az űrlap egymás mellett van; az "Új hirdetmény" ugrógomb felesleges */
+@media (min-width: 1000px) {
+  .notices-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .notices-list-panel { flex: 1; }
+
+  .notice-form {
+    position: sticky;
+    top: 16px;
+    align-self: flex-start;
+    flex: 0 0 380px;
+  }
+
+  .notices-page__jump { display: none; }
+}

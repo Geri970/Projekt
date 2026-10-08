@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 @Entity
 @Table(name = "jelentkezesek")
-public class Jelentkezes {
+public class Application {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,10 +19,14 @@ public class Jelentkezes {
     private Integer userId;
 
     @Column(name = "szakkor_id")
-    private Integer szakkorId;
+    private Integer clubId;
 
     @Column(name = "created_at")
     private LocalDateTime jelentkezesDatum;
+
+    // FUGGOBEN / JOVAHAGYVA / ELUTASITVA (lásd ApplicationStatus)
+    @Column(name = "statusz")
+    private String statusz;
     public Integer getId() {
         return id;
     }
@@ -35,12 +39,14 @@ public class Jelentkezes {
         this.userId = userId;
     }
 
-    public Integer getSzakkorId() {
-        return szakkorId;
+    // Szabványos getter/setter név: a JSON mező minden Jackson-verzióban "clubId" lesz
+    // (a régi getCLubId() névből a mezőnév függött a Jackson beállításaitól).
+    public Integer getClubId() {
+        return clubId;
     }
 
-    public void setSzakkorId(Integer szakkorId) {
-        this.szakkorId = szakkorId;
+    public void setClubId(Integer clubId) {
+        this.clubId = clubId;
     }
 
     public LocalDateTime getJelentkezesDatum() {
@@ -51,5 +57,13 @@ public class Jelentkezes {
             LocalDateTime jelentkezesDatum) {
 
         this.jelentkezesDatum = jelentkezesDatum;
+    }
+
+    public String getStatusz() {
+        return statusz;
+    }
+
+    public void setStatusz(String statusz) {
+        this.statusz = statusz;
     }
 }

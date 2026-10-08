@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kategóriák – Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <a class="stats-back" href="stats.html">← Vissza a statisztikákhoz</a>
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#grid"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Kategóriák</h1>
+            <p class="page-header__text">Szakkörök és sportok összehasonlítása</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+            <p class="stat-tile__label">Szakkörök</p>
+            <p class="stat-tile__number" data-stat="clubCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#sport"></use></svg></span>
+            <p class="stat-tile__label">Sportok</p>
+            <p class="stat-tile__number" data-stat="sportCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#bar-chart"></use></svg></span>
+            <p class="stat-tile__label">Szakkörök telítettsége</p>
+            <p class="stat-tile__number" data-stat="clubFill">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#bar-chart"></use></svg></span>
+            <p class="stat-tile__label">Sportok telítettsége</p>
+            <p class="stat-tile__number" data-stat="sportFill">–</p>
+          </li>
+        </ul>
+        <div class="stats-grid">
+
+          <section class="card panel panel--col-12" id="compare-panel" aria-labelledby="compare-panel-title">
+            <h2 class="panel__title" id="compare-panel-title">Összehasonlítás</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Szakkörök és sportok összehasonlítása" hidden>
+              <table class="stat-table">
+                <thead><tr><th scope="col">Kategória</th><th scope="col">Darab</th><th scope="col">Férőhely</th><th scope="col">Foglalt</th><th scope="col">Telítettség</th><th scope="col">Jóváhagyott jelentkezés</th><th scope="col">Értékelés</th></tr></thead>
+                <tbody id="compare-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-7" id="trend-panel" aria-labelledby="trend-panel-title">
+            <h2 class="panel__title" id="trend-panel-title">Jelentkezések havonta</h2>
+            <div data-panel-content hidden>
+              <ul class="chart-legend" aria-label="Jelmagyarázat"><li class="chart-legend__item chart-legend__item--1">Szakkörök</li><li class="chart-legend__item chart-legend__item--2">Sportok</li></ul>
+              <div class="line-chart">
+                <svg class="line-chart__svg" data-line-chart role="img" aria-label="Jelentkezések havonta kategóriánként"></svg>
+                <div class="line-chart__tooltip" data-line-tooltip role="presentation" hidden></div>
+              </div>
+              <!-- A diagram szöveges mása (a pontos számokkal) -->
+              <table class="visually-hidden">
+                <caption>Jelentkezések havonta kategóriánként</caption>
+                <thead><tr><th scope="col">Hónap</th><th scope="col">Szakkörök</th><th scope="col">Sportok</th></tr></thead>
+                <tbody data-line-rows></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs jelentkezés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A jelentkezések nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-5" id="share-panel" aria-labelledby="share-panel-title">
+            <h2 class="panel__title" id="share-panel-title">Szakkörök megoszlása</h2>
+            <div class="category" data-panel-content hidden>
+              <div class="donut">
+                <div class="share__donut" data-donut role="img" aria-label="Kördiagram a szakkörök és sportok számáról"></div>
+                <p class="donut__center"><strong data-donut-total></strong><span>szakkör</span></p>
+              </div>
+              <ul class="share__legend" data-donut-legend></ul>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-12" id="fill-panel" aria-labelledby="fill-panel-title">
+            <h2 class="panel__title" id="fill-panel-title">Átlagos telítettség kategóriánként</h2>
+            <ul class="bar-list" id="fill-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a kirajzoló modulok másolják, és textContent-tel töltik fel (nincs innerHTML) -->
+  <template id="bar-item-template">
+    <li class="bar-item">
+      <span class="bar-item__name" data-name></span>
+      <span class="bar-item__value" data-value></span>
+      <progress class="chart-bar bar-item__bar" data-bar max="100" value="0"></progress>
+    </li>
+  </template>
+
+  <template id="share-item-template">
+    <li class="share__item">
+      <span class="share__dot" aria-hidden="true"></span>
+      <span class="share__name" data-name></span>
+      <span class="share__percent" data-percent></span>
+    </li>
+  </template>
+
+  <script type="module" src="js/stats-categories.js"></script>
+</body>
+</html>

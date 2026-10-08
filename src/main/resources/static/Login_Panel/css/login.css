@@ -1,0 +1,335 @@
+/* ==========================================================================
+   login.css – csak a bejelentkezési oldalra jellemző elemek:
+   másik márkapanel-színezés, statisztika-kártyák, idézetkártya, lábléc.
+   A közös keretet az auth.css adja. Mobile-first, 900px-től asztali.
+   ========================================================================== */
+
+/* ===== Telefonos nézet (alap) ===== */
+
+.auth-page--login {
+  background: var(--color-page-bg-alt);
+}
+
+/* Telefonon a kék fejléc magasabb, mert a statisztikák is benne vannak */
+.auth-page--login .auth-brand {
+  padding-bottom: 36px; /* alul hely marad, hogy a kártya ráfedhessen */
+  background: linear-gradient(180deg, #1a2f85 0%, #2a5cb8 100%);
+}
+
+.auth-page--login .brand-logo__image {
+  width: 64px;
+  height: 64px;
+}
+
+.auth-page--login .brand-logo__name {
+  font-size: 2rem;
+  letter-spacing: -0.5px;
+}
+
+/* Telefonon a szlogen egy mondat: "Tanulj. Csatlakozz. Fejlődj." */
+.auth-page--login .brand-slogan {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: #dbe7ff;
+}
+
+.auth-page--login .brand-slogan span::after {
+  content: ".";
+}
+
+.brand-welcome {
+  display: none; /* csak asztali nézetben */
+}
+
+/* --- Statisztika-kártyák: telefonon három kis csempe egy sorban --- */
+.stat-list {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat-list__item {
+  flex: 1;
+  max-width: 104px;
+  padding: 8px 6px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 14%);
+}
+
+.stat-list__icon {
+  display: none; /* az ikon csak asztali nézetben látszik */
+}
+
+.stat-list__number {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.stat-list__label {
+  font-size: 0.6875rem;
+  color: #e7eeff;
+}
+
+/* --- Űrlapkártya: fehér doboz, telefonon ráfed a kék fejlécre --- */
+.auth-page--login .auth-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -20px;
+  padding: 0 16px 24px;
+}
+
+.auth-card--boxed {
+  max-width: 540px;
+  padding: 24px 20px;
+  background: var(--color-surface);
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 12%);
+}
+
+.auth-page--login .auth-card__title {
+  font-size: 1.75rem;
+  letter-spacing: -0.4px;
+}
+
+.auth-page--login .auth-form {
+  margin-top: 20px;
+}
+
+/* "Elfelejtettem a jelszavam" link a jelszómező alatt, jobbra */
+.auth-form__forgot {
+  align-self: flex-end;
+  font-size: 0.8125rem;
+}
+
+.link {
+  font-weight: 600;
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Az idézetkártya csak asztali nézetben jelenik meg */
+.quote-card {
+  display: none;
+}
+
+/* --- Lábléc: biztonsági felirat + admin belépés link --- */
+.auth-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 540px;
+  margin-top: 18px;
+}
+
+.auth-footer .secure-note {
+  margin-top: 0;
+}
+
+.auth-footer__separator {
+  display: none;
+  color: var(--color-border);
+}
+
+.auth-footer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.auth-footer__link:hover {
+  text-decoration: underline;
+}
+
+.auth-footer__link .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* ===== Asztali nézet (900px-től) ===== */
+@media (min-width: 900px) {
+  .auth-page--login .auth-brand {
+    padding: 56px 56px 0;
+    background: linear-gradient(180deg, #1a2f85 0%, #2a5cb8 45%, #8ab8ea 100%);
+  }
+
+  .auth-page--login .brand-logo__image {
+    width: 110px;
+    height: 110px;
+  }
+
+  .auth-page--login .brand-logo__name {
+    margin-top: 8px;
+    font-size: 3.25rem;
+    letter-spacing: -1px;
+  }
+
+  /* Asztali nézetben a három szó külön áll, alattuk kék vonallal (az auth.css adja a vonalat) */
+  .auth-page--login .brand-slogan {
+    gap: 28px;
+    margin-top: 10px;
+    font-size: 1.125rem;
+    color: #fff;
+  }
+
+  .auth-page--login .brand-slogan span::after {
+    content: none;
+  }
+
+  .brand-welcome {
+    display: block;
+    margin-top: 40px;
+    font-size: 2.125rem;
+    font-weight: 800;
+  }
+
+  .auth-page--login .brand-description {
+    max-width: 460px;
+    margin-top: 8px;
+    font-size: 1.125rem;
+  }
+
+  .stat-list {
+    position: relative;
+    z-index: 2; /* az illusztráció fölött maradjon */
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 14px;
+    width: 420px;
+    margin-top: 28px;
+  }
+
+  .stat-list__item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: none;
+    padding: 14px 18px;
+    border-radius: 20px;
+    border-color: rgb(255 255 255 / 28%);
+  }
+
+  .stat-list__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+  }
+
+  .stat-list__icon .icon {
+    width: 26px;
+    height: 26px;
+    stroke: #fff;
+  }
+
+  .stat-list__icon--green { background: #3fae6a; }
+  .stat-list__icon--purple { background: #6d4cf0; }
+  .stat-list__icon--orange { background: #f59e0b; }
+
+  .stat-list__number {
+    font-size: 1.625rem;
+    line-height: 1.1;
+  }
+
+  .stat-list__label {
+    font-size: 0.875rem;
+  }
+
+  /* Jobb oldal */
+  .auth-page--login .auth-main {
+    margin-top: 0;
+    padding: 56px 32px 24px;
+  }
+
+  .auth-card--boxed {
+    padding: 36px;
+    border-radius: 24px;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 16px 40px rgb(15 23 42 / 8%);
+  }
+
+  .auth-page--login .auth-card__title {
+    font-size: 2.25rem;
+    letter-spacing: -0.5px;
+  }
+
+  .auth-page--login .auth-card__subtitle {
+    font-size: 0.9375rem;
+  }
+
+  .auth-page--login .auth-form {
+    margin-top: 28px;
+  }
+
+  .auth-page--login .input-box {
+    height: 52px;
+  }
+
+  .quote-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 540px;
+    margin: 22px 0 0;
+    padding: 22px 26px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, var(--color-quote-bg-start), var(--color-quote-bg-end));
+  }
+
+  .quote-card__text {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-quote-text);
+  }
+
+  .quote-card__author {
+    margin-top: 8px;
+    font-size: 0.875rem;
+    color: var(--color-quote-author);
+  }
+
+  .quote-card__image {
+    position: absolute;
+    right: 26px;
+    top: 50%;
+    width: 120px;
+    height: 100px;
+    transform: translateY(-50%);
+  }
+
+  .auth-footer {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  .auth-footer__separator {
+    display: inline;
+  }
+
+  .auth-footer__link {
+    font-size: 0.8125rem;
+  }
+}

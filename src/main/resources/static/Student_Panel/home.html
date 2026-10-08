@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Főoldal – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/club-card.css">
+  <link rel="stylesheet" href="css/star-rating.css">
+  <link rel="stylesheet" href="css/home.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="home">
+
+        <!-- Telefonon: köszöntés (számítógépen ez a felső sávban van) -->
+        <div class="home__greeting">
+          <div>
+            <h1 class="home__greeting-title" data-greeting>Szia!</h1>
+            <p class="home__greeting-text">Mit szeretnél ma csinálni?</p>
+          </div>
+          <span class="role-pill role-pill--student">Diák</span>
+        </div>
+
+        <div class="home__main">
+
+        <!-- Üdvözlő banner + statisztikák -->
+        <section class="banner" aria-labelledby="banner-title">
+          <a class="banner__button" data-page-link="schoolJoin">Csatlakozás iskolához</a>
+          <h2 class="banner__title" id="banner-title">Üdvözlünk az EduSphere-en!</h2>
+          <p class="banner__text">Fedezd fel az iskolai szakköröket és sportolási lehetőségeket, csatlakozz, tanulj, sportolj és szerezz új barátokat!</p>
+          <ul class="banner__stats">
+            <li class="stat">
+              <span class="stat__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+              <span><strong class="stat__value" data-stat="clubs">–</strong><span class="stat__label">Szakkör</span></span>
+            </li>
+            <li class="stat">
+              <span class="stat__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+              <span><strong class="stat__value" data-stat="schools">–</strong><span class="stat__label">Iskola</span></span>
+            </li>
+            <li class="stat">
+              <span class="stat__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+              <span><strong class="stat__value" data-stat="users">–</strong><span class="stat__label">Diák</span></span>
+            </li>
+            <li class="stat">
+              <span class="stat__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+              <span><strong class="stat__value" data-stat="registrations">–</strong><span class="stat__label">Jelentkezés</span></span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Aktuális hirdetmény (ha nincs, rejtve marad) -->
+        <section class="notice" id="notice" aria-label="Aktuális hirdetmény" hidden>
+          <span class="notice__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#megaphone"></use></svg></span>
+          <div class="notice__body">
+            <h2 class="notice__heading">Aktuális hirdetmény</h2>
+            <p class="notice__text"><strong data-notice-title></strong> – <span data-notice-content></span></p>
+          </div>
+          <p class="notice__date">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#calendar"></use></svg>
+            <time data-notice-date></time>
+          </p>
+          <button class="notice__close" id="notice-close" type="button" aria-label="Hirdetmény bezárása">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#close"></use></svg>
+          </button>
+        </section>
+
+        <!-- Visszajelzés a műveletekről (pl. sikeres jelentkezés) – a képernyőolvasó is felolvassa -->
+        <p class="feedback" id="home-feedback" role="status" hidden></p>
+
+        <!-- Hiba az adatok betöltésekor -->
+        <div class="form-alert home__error" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <!-- Elérhető szakkörök és sportok -->
+        <section class="clubs" aria-labelledby="clubs-title">
+          <div class="clubs__header">
+            <h2 class="section-title" id="clubs-title">Elérhető szakkörök és sportok</h2>
+            <div class="clubs__sort">
+              <label class="visually-hidden" for="club-sort">Rendezés</label>
+              <select id="club-sort">
+                <option value="popularity">Népszerűség szerint</option>
+                <option value="rating">Értékelés szerint</option>
+                <option value="name">Név szerint</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- TODO-BACKEND: a szakkör kategóriája (kategoria) a back-endben még nincs, addig minden "Szakkör" -->
+          <div class="clubs__filters" id="category-filter" role="group" aria-label="Szűrés kategória szerint">
+            <button class="chip" type="button" data-category="ALL" aria-pressed="true">Összes</button>
+            <button class="chip" type="button" data-category="SZAKKOR" aria-pressed="false">Szakkörök</button>
+            <button class="chip" type="button" data-category="SPORT" aria-pressed="false">Sportok</button>
+          </div>
+
+          <div class="club-grid" id="club-list" aria-busy="true"></div>
+          <p class="clubs__empty" id="club-empty" hidden>Nincs a keresésnek megfelelő szakkör.</p>
+        </section>
+
+        </div>
+
+        <!-- Jobb oldali panelek (telefonon csak a saját jelentkezések látszanak) -->
+        <div class="home__side">
+          <section class="card widget widget--applications" aria-labelledby="applications-title">
+            <div class="widget__header">
+              <span class="widget__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+              <h2 class="widget__title" id="applications-title">Saját jelentkezéseim</h2>
+              <a class="widget__link" data-page-link="studentApplications">Összes →</a>
+            </div>
+            <ul class="application-list" id="application-list"></ul>
+            <p class="widget__empty" id="application-empty" hidden>Még nem jelentkeztél egy szakkörre sem.</p>
+          </section>
+
+          <section class="card widget widget--popular" aria-labelledby="popular-title">
+            <div class="widget__header">
+              <span class="widget__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trophy"></use></svg></span>
+              <h2 class="widget__title" id="popular-title">Népszerű szakkörök</h2>
+            </div>
+            <ol class="popular-list" id="popular-list"></ol>
+          </section>
+
+          <section class="card widget widget--rating" aria-labelledby="rating-title">
+            <h2 class="widget__title" id="rating-title">Értékelj egy szakkört!</h2>
+            <fieldset class="star-rating" id="star-rating">
+              <legend class="visually-hidden">Hány csillagot adsz?</legend>
+              <input class="visually-hidden" type="radio" name="star" id="star-1" value="1">
+              <label for="star-1"><span class="visually-hidden">1 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-2" value="2">
+              <label for="star-2"><span class="visually-hidden">2 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-3" value="3">
+              <label for="star-3"><span class="visually-hidden">3 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-4" value="4" checked>
+              <label for="star-4"><span class="visually-hidden">4 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-5" value="5">
+              <label for="star-5"><span class="visually-hidden">5 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+            </fieldset>
+            <a class="btn btn--small btn--action widget__wide-button" data-page-link="studentRatings">Értékelés küldése</a>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a views.js ezeket másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="application-item-template">
+    <li class="status-item">
+      <div class="status-item__main">
+        <p class="status-item__name" data-application-name></p>
+        <p class="status-item__time" data-application-time></p>
+      </div>
+      <span class="status-pill" data-application-status></span>
+    </li>
+  </template>
+
+  <template id="popular-item-template">
+    <li class="popular-item">
+      <span class="popular-item__rank" data-popular-rank></span>
+      <span class="popular-item__name" data-popular-name></span>
+      <svg class="icon icon--star-filled" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg>
+      <span class="popular-item__rating" data-popular-rating></span>
+      <span class="popular-item__members" data-popular-members></span>
+    </li>
+  </template>
+
+  <script type="module" src="js/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profil – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/forms.css">
+  <link rel="stylesheet" href="css/profile.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="profile-page" id="profile-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Profil</h1>
+            <p class="page-header__text">Az adataid és a fiókod beállításai</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha a fiók adatai nem töltődtek be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <div class="profile-layout" id="profile-layout" hidden>
+
+          <div class="profile-side">
+
+            <!-- Összefoglaló kártya: ki vagy, és mit csináltál eddig -->
+            <section class="card profile-card" aria-labelledby="profile-name">
+              <span class="person-avatar profile-card__avatar" id="profile-avatar" aria-hidden="true"></span>
+              <h2 class="profile-card__name" id="profile-name"></h2>
+              <p><span class="status-pill" id="profile-role"></span></p>
+              <p class="profile-card__school" id="profile-school"></p>
+              <p class="profile-card__bio" id="profile-bio" hidden></p>
+              <p class="profile-card__email" id="profile-email"></p>
+              <p class="profile-card__since">Tag <span id="profile-since"></span> óta</p>
+
+              <ul class="profile-stats" id="profile-stats" aria-label="Összesítő"></ul>
+            </section>
+
+            <!-- Jelvények: a meglévő adatokból számolódnak -->
+            <section class="card profile-badges" aria-labelledby="profile-badges-title">
+              <h2 class="profile-badges__title" id="profile-badges-title">Jelvények</h2>
+              <ul class="badge-list" id="profile-badges"></ul>
+            </section>
+
+          </div>
+
+          <div class="profile-forms">
+
+            <!-- Visszajelzés a mentésekről -->
+            <p class="feedback" id="profile-feedback" role="status" hidden></p>
+
+            <!-- Rólam: avatar, bemutatkozás, osztály (jelszó nélkül menthető); az iskola csak megjelenik -->
+            <form class="card profile-form plain-form" id="about-form" novalidate aria-labelledby="about-form-title">
+              <h2 class="profile-form__title" id="about-form-title">Rólam</h2>
+              <p class="form-alert" id="about-form-error" role="alert" hidden></p>
+
+              <!-- Avatar-választó: az avatar-picker.js tölti fel a választható képekkel és színekkel -->
+              <div class="avatar-picker" id="avatar-picker">
+                <span class="person-avatar avatar-picker__preview" data-preview aria-hidden="true"></span>
+                <div class="avatar-picker__groups">
+                  <fieldset class="avatar-picker__group">
+                    <legend class="field-label">Profilkép</legend>
+                    <div class="avatar-picker__options" data-avatar-options></div>
+                  </fieldset>
+                  <fieldset class="avatar-picker__group">
+                    <legend class="field-label">Háttérszín</legend>
+                    <div class="avatar-picker__options" data-color-options></div>
+                  </fieldset>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <div class="field-label-row">
+                  <label class="field-label" for="bio">Bemutatkozás</label>
+                  <span class="char-counter" id="bio-counter" aria-hidden="true"></span>
+                </div>
+                <div class="input-box input-box--multiline">
+                  <textarea id="bio" name="bio" rows="3" maxlength="200" aria-describedby="bio-message"></textarea>
+                </div>
+                <p id="bio-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Néhány mondat rólad, legfeljebb 200 karakter.</span>
+                </p>
+              </div>
+
+              <!-- Az iskola nem szerkeszthető itt: csatlakozási kérelem vagy jóváhagyott alapítás állítja be -->
+              <div class="form-field">
+                <span class="field-label">Iskola</span>
+                <p class="profile-form__readonly" id="school-readonly"></p>
+                <a class="profile-form__link" id="school-join-link" data-page-link="schoolJoin" hidden>Csatlakozás iskolához</a>
+              </div>
+
+              <!-- Az osztály csak diákoknál van (a profile.js tanárnál elrejti) -->
+              <div class="form-field" id="class-field">
+                <label class="field-label" for="class-name">Osztály</label>
+                <div class="input-box">
+                  <input id="class-name" name="className" type="text" maxlength="10" autocomplete="off" aria-describedby="class-name-message">
+                </div>
+                <p id="class-name-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Pl. 13.B</span>
+                </p>
+              </div>
+
+              <div class="profile-form__actions">
+                <button class="btn btn--primary" id="about-submit" type="submit" data-loading-text="Mentés...">
+                  <span class="btn__label">Rólam mentése</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Adatok módosítása -->
+            <form class="card profile-form plain-form" id="profile-form" novalidate aria-labelledby="profile-form-title">
+              <h2 class="profile-form__title" id="profile-form-title">Adataim</h2>
+              <p class="form-alert" id="profile-form-error" role="alert" hidden></p>
+
+              <div class="form-field">
+                <label class="field-label" for="username">Felhasználónév</label>
+                <div class="input-box">
+                  <input id="username" name="username" type="text" maxlength="50" required autocomplete="username" aria-describedby="username-message">
+                </div>
+                <p id="username-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Ezzel lépsz be. Legalább 3 karakter.</span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="email">E-mail cím</label>
+                <div class="input-box">
+                  <input id="email" name="email" type="email" maxlength="255" required autocomplete="email" aria-describedby="email-message">
+                </div>
+                <p id="email-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Pl. nev@iskola.hu</span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="profile-password">Jelenlegi jelszó</label>
+                <div class="input-box">
+                  <input id="profile-password" name="currentPassword" type="password" required autocomplete="current-password" aria-describedby="profile-password-message">
+                </div>
+                <p id="profile-password-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">A mentéshez add meg a jelszavad.</span>
+                </p>
+              </div>
+
+              <div class="profile-form__actions">
+                <button class="btn btn--primary" id="profile-submit" type="submit" data-loading-text="Mentés...">
+                  <span class="btn__label">Adatok mentése</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Jelszó módosítása -->
+            <form class="card profile-form plain-form" id="password-form" novalidate aria-labelledby="password-form-title">
+              <h2 class="profile-form__title" id="password-form-title">Jelszó módosítása</h2>
+              <p class="form-alert" id="password-form-error" role="alert" hidden></p>
+
+              <div class="form-field">
+                <label class="field-label" for="old-password">Jelenlegi jelszó</label>
+                <div class="input-box">
+                  <input id="old-password" name="currentPassword" type="password" required autocomplete="current-password" aria-describedby="old-password-message">
+                </div>
+                <p id="old-password-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">A jelenlegi jelszavad.</span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="new-password">Új jelszó</label>
+                <div class="input-box">
+                  <input id="new-password" name="newPassword" type="password" required autocomplete="new-password" aria-describedby="new-password-message">
+                </div>
+                <p id="new-password-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Legalább 8 karakter.</span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="confirm-password">Új jelszó még egyszer</label>
+                <div class="input-box">
+                  <input id="confirm-password" name="confirmPassword" type="password" required autocomplete="new-password" aria-describedby="confirm-password-message">
+                </div>
+                <p id="confirm-password-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Írd be még egyszer az új jelszót.</span>
+                </p>
+              </div>
+
+              <div class="profile-form__actions">
+                <button class="btn btn--primary" id="password-submit" type="submit" data-loading-text="Mentés...">
+                  <span class="btn__label">Jelszó módosítása</span>
+                </button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablon: a profile-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="profile-stat-template">
+    <li class="profile-stat">
+      <span class="profile-stat__number" data-number></span>
+      <span class="profile-stat__label" data-label></span>
+    </li>
+  </template>
+
+  <template id="profile-badge-template">
+    <li class="badge-item">
+      <span class="person-avatar badge-item__icon" data-icon aria-hidden="true"></span>
+      <div class="badge-item__body">
+        <p class="badge-item__title" data-title></p>
+        <p class="badge-item__hint" data-hint></p>
+        <progress class="badge-item__progress" data-progress max="1" value="0"></progress>
+      </div>
+      <p class="badge-item__state" data-state></p>
+    </li>
+  </template>
+
+  <script type="module" src="js/profile.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "szakkorok")
-public class Szakkor {
+public class Club {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,6 +35,10 @@ public class Szakkor {
 
     @Column(name = "is_deleted")
     private Boolean deleted;
+
+    // "SZAKKOR" vagy "SPORT" (lásd migration_kategoria.sql); null esetén SZAKKOR-ként kezeljük
+    @Column(name = "kategoria")
+    private String kategoria;
 
     @Column(name = "school_id")
     private Integer schoolId;
@@ -115,6 +119,14 @@ public class Szakkor {
 
     public void setDeleted(Boolean deleted) {
         this.deleted = deleted;
+    }
+
+    public String getKategoria() {
+        return kategoria;
+    }
+
+    public void setKategoria(String kategoria) {
+        this.kategoria = kategoria;
     }
 
     public Integer getSchoolId() {

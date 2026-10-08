@@ -1,12 +1,12 @@
 package hu.csongor.demo.dto.response;
 
-public class JelentkezoResponse {
+public class ApplicationResponse {
 
     private Integer id;
     private String name;
     private String email;
 
-    public JelentkezoResponse(
+    public ApplicationResponse(
             Integer id,
             String name,
             String email) {

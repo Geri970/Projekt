@@ -1,51 +1,12 @@
-package hu.csongor.demo.dto;
+package hu.csongor.demo.dto.request;
 
-public class RegisterRequest {
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-    private String name;
-    private String password;
-    private String email;
-
-    private boolean teacher;
-    private String teacherCode;
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public boolean isTeacher() {
-        return teacher;
-    }
-
-    public void setTeacher(boolean teacher) {
-        this.teacher = teacher;
-    }
-
-    public String getTeacherCode() {
-        return teacherCode;
-    }
-
-    public void setTeacherCode(String teacherCode) {
-        this.teacherCode = teacherCode;
-    }
+// A regisztrációs kérés adatai. Szerepkört (role) szándékosan nem lehet megadni:
+// aki regisztrál, mindig diák lesz. Az ismeretlen mezőket (pl. egy beküldött "teacher") figyelmen kívül hagyjuk.
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record RegisterRequest(
+        String username,
+        String email,
+        String password) {
 }

@@ -1,6 +1,7 @@
 package hu.csongor.demo.controller;
 import hu.csongor.demo.dto.response.RatingResponse;
-import hu.csongor.demo.entity.Rating;
+import hu.csongor.demo.dto.request.RatingRequest;
+import org.springframework.http.HttpStatus;
 import hu.csongor.demo.repository.RatingRepository;
 import hu.csongor.demo.service.RatingService;
 import org.springframework.http.ResponseEntity;
@@ -15,19 +16,28 @@ public class RatingController {
         this.ratingService = ratingService;
     }
     @PostMapping
-    public Object createRating(@RequestBody Rating rating){
-        return ratingService.createRating(rating);
+    public ResponseEntity<RatingResponse> createRating(@RequestBody RatingRequest request){
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ratingService.createRating(request));
     }
     @GetMapping
     public List<RatingResponse> getAllRatings(){
         return ratingService.getAllRatings();
     }
     @GetMapping("/szakkor/{id}")
-    public List<RatingResponse> getRatingsBySzakkorId(
+    public List<RatingResponse> getRatingsByClubId(
             @PathVariable Integer id){
 
         return ratingService
-                .getRatingsBySzakkorId(id);
+                .getRatingsByClubId(id);
+    }
+    @GetMapping("/teacher/{teacherId}")
+    public List<RatingResponse> getTeacherRatings(
+            @PathVariable Integer teacherId){
+
+        return ratingService
+                .getTeacherRatings(teacherId);
     }
     @GetMapping("/atlag/{id}")
     public Double getAtlagErtekeles(

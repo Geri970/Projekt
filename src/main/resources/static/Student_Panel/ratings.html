@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Értékeléseim – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/clubs.css">
+  <link rel="stylesheet" href="css/star-rating.css">
+  <link rel="stylesheet" href="css/ratings.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="clubs-page">
+
+        <!-- Oldalfejléc (a stílusa a clubs.css-ben van, a többi oldallal közös) -->
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Értékeléseim</h1>
+            <p class="page-header__text" id="ratings-count" aria-live="polite">&nbsp;</p>
+          </div>
+        </header>
+
+        <!-- Visszajelzés a sikeres beküldésről -->
+        <p class="feedback" id="ratings-feedback" role="status" hidden></p>
+
+        <!-- Hiba az adatok betöltésekor -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <div class="ratings-layout">
+
+          <!-- Új értékelés -->
+          <section class="card rating-form-card" aria-labelledby="rating-form-title">
+            <h2 class="rating-form-card__title" id="rating-form-title">Új értékelés</h2>
+
+            <form class="rating-form" id="rating-form" novalidate hidden>
+              <div class="form-alert" id="rating-form-error" role="alert" hidden></div>
+
+              <div class="form-field">
+                <label class="rating-form__label" for="rating-club">Szakkör</label>
+                <select class="rating-form__control" id="rating-club" name="club" required>
+                  <option value="">Válassz szakkört...</option>
+                </select>
+                <p class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Csak olyan szakkört értékelhetsz, ahová a jelentkezésedet jóváhagyták</span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <p class="rating-form__label" id="star-rating-label">Hány csillagot adsz?</p>
+                <div class="star-rating rating-form__stars" id="star-rating" role="radiogroup" aria-labelledby="star-rating-label">
+              <input class="visually-hidden" type="radio" name="star" id="star-1" value="1">
+              <label for="star-1"><span class="visually-hidden">1 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-2" value="2">
+              <label for="star-2"><span class="visually-hidden">2 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-3" value="3">
+              <label for="star-3"><span class="visually-hidden">3 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-4" value="4">
+              <label for="star-4"><span class="visually-hidden">4 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+              <input class="visually-hidden" type="radio" name="star" id="star-5" value="5">
+              <label for="star-5"><span class="visually-hidden">5 csillag</span><svg class="icon icon--star" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></label>
+                </div>
+                <p class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Kattints a csillagokra</span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="rating-form__label" for="rating-opinion">Vélemény</label>
+                <textarea class="rating-form__control rating-form__textarea" id="rating-opinion" name="opinion"
+                          rows="4" maxlength="255" placeholder="Mi tetszett, mi lehetne jobb?" required></textarea>
+                <p class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Legfeljebb 255 karakter</span>
+                </p>
+              </div>
+
+              <button class="btn btn--small btn--action rating-form__submit" id="rating-submit" type="submit" data-loading-text="Küldés...">
+                <span class="btn__label">Értékelés küldése</span>
+              </button>
+            </form>
+
+            <!-- Ha nincs értékelhető szakkör -->
+            <div class="rating-form__empty" id="rating-form-empty" hidden>
+              <p>Most nincs értékelhető szakköröd. Csak olyat értékelhetsz, ahová a jelentkezésedet jóváhagyták (a függőben lévő vagy elutasított jelentkezés nem elég), és még nem értékelted.</p>
+              <a class="btn btn--small btn--action" data-page-link="studentClubs">Szakkörök böngészése</a>
+            </div>
+          </section>
+
+          <!-- Leadott értékelések -->
+          <section class="ratings-list" aria-labelledby="ratings-list-title">
+            <h2 class="section-title" id="ratings-list-title">Leadott értékeléseim</h2>
+            <ul class="rating-grid" id="rating-list" aria-busy="true"></ul>
+            <p class="empty-state" id="ratings-empty" hidden>Még nem értékeltél egy szakkört sem.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablon: a rating-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="rating-card-template">
+    <li class="card rating-card">
+      <div class="rating-card__head">
+        <h3 class="rating-card__name" data-name></h3>
+        <span class="rating-card__date" data-date></span>
+      </div>
+      <p class="rating-card__stars">
+        <span data-stars></span>
+        <span class="visually-hidden" data-stars-text></span>
+      </p>
+      <p class="rating-card__opinion" data-opinion></p>
+    </li>
+  </template>
+
+  <script type="module" src="js/ratings.js"></script>
+</body>
+</html>

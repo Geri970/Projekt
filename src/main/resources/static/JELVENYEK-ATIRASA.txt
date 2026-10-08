@@ -1,0 +1,46 @@
+JELVÉNYEK – HOGYAN LEHET ÁTÍRNI, HOGY TÖBB / KEVESEBB KELLJEN HOZZÁJUK
+
+Minden jelvény egyetlen fájlban van: Profile_Panel/js/profile-badges.js
+(a Profil oldal "Jelvények" kártyája ezt használja; a szervernek nincs köze hozzá, a jelvények a meglévő adatokból számolódnak a böngészőben).
+
+1) A SZÁM (CÉL) ÁTÍRÁSA – a leggyakoribb
+   Minden jelvénynek van egy "goal" értéke: ennyi kell a megszerzéséhez. A folyamatjelző ("progress bar"), a "2/4" számláló ÉS a leírás szövege
+   is ebből számolódik, tehát csak ezt az egy számot kell átírni. Példa (diák, "Lelkes"):
+
+     { key: 'enthusiast', title: 'Lelkes', hint: (goal) => `Legalább ${goal} szakkörben vagy tag`, glyph: 'bolt', color: 'orange', goal: 4, ...
+
+   Ha a goal: 4 helyett goal: 6 áll, akkor 6 szakkör kell, a leírás "Legalább 6 szakkörben vagy tag" lesz, a sáv 6-ig tölt.
+
+   Jelenlegi célok:
+     Diák:  Lelkes = 4 (jóváhagyott szakkör) | Sokoldalú = 2 | Sportoló = 1 (sportszakkör) | Véleményvezér = 3 (értékelés)
+            Kezdeményező = 5 (jelentkezés) | Törzstag = 30 (nap a regisztráció óta)
+     Tanár: Szakkörgazda = 3 (szakkör) | Telt ház = 1 (megtelt szakkör) | Közkedvelt = 10 (kapott értékelés)
+            Döntéshozó = 10 (elbírált jelentkezés) | Hírvivő = 3 (hirdetmény)
+
+   Figyelem:
+     - "Sokoldalú": jelenleg csak 2 kategória van (SZAKKOR és SPORT), ezért 2-nél nagyobb cél soha nem teljesülhet. Új kategória esetén emelhető.
+     - "Törzstag": a cél napokban értendő (a "unit: ' nap'" felirat ezt írja ki).
+     - "Lelkes" és "Sokoldalú" csak a JÓVÁHAGYOTT jelentkezéseket számolja (a függőben lévőt nem).
+
+2) A LEÍRÁS SZÖVEGÉNEK ÁTÍRÁSA
+   A "hint" egy kis függvény: (goal) => `... ${goal} ...`. A ${goal} helyére kerül a szám. A szöveget szabadon át lehet fogalmazni, a ${goal}-t érdemes benne hagyni.
+   A jelvény neve a "title".
+
+3) A MÉRTÉK ÁTÍRÁSA (mit számoljon)
+   A "measure" függvény adja vissza a jelenlegi számot (pl. ({ ratings }) => ratings.length). A "needs" listája azt mondja meg, mely adatok kellenek hozzá
+   (applications, ratings, clubs, notices, createdAt, now). Ha egy adat nem töltődött be, a jelvény "–" jelzést kap (nem hamis 0).
+
+4) ÚJ JELVÉNY FELVÉTELE
+   Másolj le egy meglévő sort a STUDENT_BADGES vagy a TEACHER_BADGES listában, és írd át: key (egyedi), title, hint, glyph, color, goal, needs, measure.
+   Nem kell mást módosítani, a kártya a listából rajzol.
+
+5) IKON ÉS SZÍN
+   glyph: az avatars.svg egyik kulcsa (Shared/assets/avatars/avatars.svg), pl. rocket, trophy, star, medal, gavel, bullhorn, bolt, speech, dumbbell, book, palette.
+   color: az avatar-színek egyike (Shared/js/avatar-options.js, AVATAR_COLORS): blue, indigo, purple, fuchsia, pink, red, orange, amber, lime, green, teal, cyan, sky,
+   brown, slate, graphite.
+   Új ikon: tegyél be egy új <symbol id="kulcs" viewBox="0 0 24 24" fill="#fff"> elemet az avatars.svg-be (a Material Design Icons gyűjteményből, lásd LICENSE-IKONOK.txt).
+   Ha avatarként is választható legyen, a kulcsot a Shared/js/avatar-options.js AVATARS listájába és a szerver AccountValidator AVATARS listájába is fel kell venni.
+
+6) MIT NE FELEJTS EL
+   - Módosítás után elég a böngészőt frissíteni (Ctrl+F5), build lépés nincs.
+   - A jelvény a pillanatnyi adatból számolódik: ha pl. visszavonod a jelentkezésed, a jelvény elveszhet (nincs "megszerzés dátuma").

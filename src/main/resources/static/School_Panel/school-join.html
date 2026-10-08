@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Csatlakozás iskolához – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/school.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="school-page">
+
+        <!-- Visszajelzés a műveletekről -->
+        <p class="feedback" id="join-feedback" role="status" hidden></p>
+
+        <!-- Hiba az adatok betöltésekor -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <!-- Állapotképernyő (függőben / elutasítva / csatlakoztál / alapítási kérelem): a join-views.js tölti -->
+        <section class="card state-card" id="join-state" aria-labelledby="join-state-title" hidden>
+          <span class="state-tile" id="join-state-tile" aria-hidden="true"><svg class="icon"><use href=""></use></svg></span>
+          <span class="status-pill" id="join-state-pill"></span>
+          <h1 class="state-card__title" id="join-state-title" tabindex="-1"></h1>
+          <p class="state-card__text" id="join-state-text"></p>
+          <div class="state-actions" id="join-state-actions"></div>
+          <p class="state-card__invite">Van meghívó linked? <a data-page-link="schoolInvite">Azzal azonnal csatlakozhatsz</a></p>
+        </section>
+
+        <!-- Iskolák listája -->
+        <div id="join-list" hidden>
+          <header class="school-heading">
+            <h1 class="school-heading__title">Csatlakozás iskolához</h1>
+            <p class="school-heading__text">Válaszd ki az iskolád, hogy láthasd a szakköreit és jelentkezhess rájuk.</p>
+          </header>
+
+          <div class="school-toolbar">
+            <div class="input-box school-search">
+              <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#search"></use></svg>
+              <input id="school-search" type="search" placeholder="Iskola neve, település vagy OM azonosító" autocomplete="off" aria-label="Iskola keresése">
+            </div>
+            <div class="school-toolbar__chips" id="type-filter" role="group" aria-label="Szűrés intézménytípus szerint"></div>
+          </div>
+
+          <ul class="school-grid" id="school-list" aria-busy="true"></ul>
+
+          <p class="empty-state" id="school-empty" hidden>Még nincs jóváhagyott iskola. Hozd létre a sajátodat!</p>
+          <p class="empty-state" id="school-no-match" hidden>Nincs a keresésnek megfelelő iskola.</p>
+
+          <aside class="card school-banner" aria-labelledby="school-banner-title">
+            <div>
+              <h2 class="school-banner__title" id="school-banner-title">Nem találod az iskolád?</h2>
+              <p class="school-banner__text">Ha az iskolád még nincs az EduSphere-en, kérelmezheted a létrehozását, és tanár rangot kaphatsz.</p>
+            </div>
+            <a class="btn btn--primary school-banner__button" data-page-link="schoolForm">Iskola létrehozása</a>
+          </aside>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablon: a join-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="school-card-template">
+    <li class="card school-card">
+      <span class="school-tile" data-tile aria-hidden="true"><svg class="icon"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+      <div class="school-card__body">
+        <h2 class="school-card__name" data-name></h2>
+        <p class="school-card__city" data-city></p>
+        <p class="school-card__meta" data-meta></p>
+      </div>
+      <button class="btn btn--small btn--action school-card__button" type="button" data-join>Csatlakozás</button>
+    </li>
+  </template>
+
+  <script type="module" src="js/school-join.js"></script>
+</body>
+</html>

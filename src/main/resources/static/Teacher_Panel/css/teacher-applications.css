@@ -1,0 +1,193 @@
+/* ==========================================================================
+   teacher-applications.css – a tanári Jelentkezések kezelése oldal kinézete.
+   Az oldalfejléc, az üres állapot, a hibasáv és a chip a Shared/css/components.css-ből jön.
+   Mobile-first: az alap a telefonos nézet (a sorok kártyák), 900px felett táblázat.
+   ========================================================================== */
+
+.teacher-page {
+  /* Döntési gombok: mindkét módban ugyanaz a (fehér szöveggel is jól olvasható) tömör szín */
+  --decision-approve-bg: #15803d;
+  --decision-reject-bg: #be123c;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- Panel: fülek, szűrő, tömeges sáv, lista --- */
+.applications-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.applications-panel__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.applications-panel__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.applications-panel__club {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-chip-text);
+}
+
+.applications-panel__club select {
+  height: 38px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--color-chip-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--color-soft-accent-bg);
+  border-radius: 12px;
+}
+
+.bulk-bar[hidden] {
+  display: none;
+}
+
+.bulk-bar__count {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-accent-text);
+}
+
+.bulk-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Tömör zöld / piros gomb (a közös .btn--danger keretes, itt a terv szerint tömör kell) */
+.teacher-page .btn--success,
+.teacher-page .btn--small.btn--danger {
+  color: #fff;
+  border: none;
+}
+
+.teacher-page .btn--success { background: var(--decision-approve-bg); }
+.teacher-page .btn--small.btn--danger { background: var(--decision-reject-bg); }
+
+.teacher-page .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.teacher-page .btn[hidden] {
+  display: none;
+}
+
+.teacher-page input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-action);
+  cursor: pointer;
+}
+
+/* --- Táblázat: az alap a Shared/css/tables.css-ben van; itt a jelentkezés-sor saját elrendezése --- */
+.application-table thead,
+.application-table thead tr,
+.application-table__select {
+  display: block;
+  padding: 0;
+  text-align: left;
+}
+
+.select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.application-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "select student status"
+    ".      club    ago"
+    ".      decision decision";
+}
+
+.application-row__select { grid-area: select; }
+.application-row__student { grid-area: student; }
+.application-row__status { grid-area: status; }
+.application-row__club { grid-area: club; font-size: 0.8125rem; font-weight: 700; }
+.application-row__ago { grid-area: ago; font-size: 0.8125rem; color: var(--color-text-muted); }
+
+.application-row__decision { grid-area: decision; }
+
+.decision-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+
+/* ===== Számítógépes nézet: valódi táblázat ===== */
+@media (min-width: 900px) {
+  .teacher-page {
+    gap: 18px;
+  }
+
+  .applications-panel {
+    gap: 16px;
+    padding: 20px;
+  }
+
+  /* A telefonos "összes kijelölése" sáv helyett a fejléc normál táblázatfejléc lesz */
+  .application-table thead {
+    display: table-header-group;
+  }
+
+  .application-table thead tr {
+    display: table-row;
+  }
+
+  .select-all__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .application-table th.application-table__select {
+    width: 36px;
+  }
+
+  .application-table th.application-table__decision-head {
+    text-align: right;
+  }
+
+  .decision-buttons {
+    white-space: nowrap;
+  }
+}

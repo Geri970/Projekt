@@ -1,12 +1,11 @@
 package hu.csongor.demo.controller;
 
 import hu.csongor.demo.dto.response.DashboardResponse;
-import hu.csongor.demo.repository.*;
 import hu.csongor.demo.service.DashboardService;
-import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
-import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/dashboard")
@@ -21,7 +20,7 @@ public class DashboardController {
     }
 
     @GetMapping
-    public DashboardResponse getDashboard(){
+    public DashboardResponse getDashboard() {
 
         return dashboardService.getDashboard();
     }

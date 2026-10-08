@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#bar-chart"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Statisztikák</h1>
+            <p class="page-header__text">Válaszd ki, melyik statisztikára vagy kíváncsi</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+            <p class="stat-tile__label">Diákok száma</p>
+            <p class="stat-tile__number" data-stat="studentCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+            <p class="stat-tile__label">Szakkörök száma</p>
+            <p class="stat-tile__number" data-stat="clubCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+            <p class="stat-tile__label">Jelentkezések</p>
+            <p class="stat-tile__number" data-stat="applicationCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></span>
+            <p class="stat-tile__label">Átlagos értékelés</p>
+            <p class="stat-tile__number" data-stat="averageRating">–</p>
+          </li>
+        </ul>
+
+        <!-- A részletes statisztikák kártyái: mindegyik külön oldalra visz -->
+        <section aria-labelledby="cards-title">
+          <h2 class="section-title" id="cards-title">Részletes statisztikák</h2>
+          <ul class="stat-cards">
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsClubs">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+              <h3 class="stat-card__title">Szakkörök</h3>
+              <p class="stat-card__text">Létszám, telítettség és kategóriák szakkörönként.</p>
+              <p class="stat-card__value"><strong data-stat="clubCount">–</strong> <span>szakkör</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsStudents">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+              <h3 class="stat-card__title">Diákok</h3>
+              <p class="stat-card__text">Hányan jelentkeztek, és kik a legaktívabbak.</p>
+              <p class="stat-card__value"><strong data-stat="studentCount">–</strong> <span>diák</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsApplications">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+              <h3 class="stat-card__title">Jelentkezések</h3>
+              <p class="stat-card__text">Állapot, havi alakulás és elutasítási arány.</p>
+              <p class="stat-card__value"><strong data-stat="applicationCount">–</strong> <span>jelentkezés</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsRatings">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></span>
+              <h3 class="stat-card__title">Értékelések</h3>
+              <p class="stat-card__text">Csillageloszlás, vélemények és a legjobb szakkörök.</p>
+              <p class="stat-card__value"><strong data-stat="ratingCount">–</strong> <span>értékelés</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsPopularity">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trophy"></use></svg></span>
+              <h3 class="stat-card__title">Népszerűség</h3>
+              <p class="stat-card__text">Melyik szakkör iránt van a legnagyobb kereslet.</p>
+              <p class="stat-card__value"><strong data-stat="topClub">–</strong> <span>a legkeresettebb</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsCategories">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#grid"></use></svg></span>
+              <h3 class="stat-card__title">Kategóriák</h3>
+              <p class="stat-card__text">Szakkörök és sportok összehasonlítása.</p>
+              <p class="stat-card__value"><strong data-stat="sportCount">–</strong> <span>sport</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsSchedule">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#calendar"></use></svg></span>
+              <h3 class="stat-card__title">Időpontok</h3>
+              <p class="stat-card__text">Melyik napon és idősávban van a legtöbb foglalkozás.</p>
+              <p class="stat-card__value"><strong data-stat="busiestDay">–</strong> <span>a legforgalmasabb nap</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsNotices">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#megaphone"></use></svg></span>
+              <h3 class="stat-card__title">Hirdetmények</h3>
+              <p class="stat-card__text">A hirdetmények száma típus és idő szerint.</p>
+              <p class="stat-card__value"><strong data-stat="noticeCount">–</strong> <span>hirdetmény</span></p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsReport">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#download"></use></svg></span>
+              <h3 class="stat-card__title">Összesítő riport</h3>
+              <p class="stat-card__text">A legfontosabb számok egy helyen, CSV-exporttal.</p>
+              <p class="stat-card__value stat-card__value--soon">Riport és export</p>
+            </a>
+          </li>
+          <li>
+            <a class="card stat-card" data-page-link="teacherStatsTeachers">
+              <span class="stat-card__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+              <h3 class="stat-card__title">Tanárok</h3>
+              <p class="stat-card__text">Ki hány szakkört vezet, és milyen eredménnyel.</p>
+              <p class="stat-card__value"><strong data-stat="teacherCount">–</strong> <span>tanár</span></p>
+            </a>
+          </li>
+          </ul>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <script type="module" src="js/stats.js"></script>
+</body>
+</html>

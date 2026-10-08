@@ -1,0 +1,83 @@
+/* ==========================================================================
+   tables.css – "reszponzív táblázat": számítógépen valódi táblázat, telefonon a sorok kártyák.
+   Használat: <table class="data-table">, soronként <tr class="data-table__row">, a fejléc th-i
+   data-table__head osztályt kapnak (telefonon csak képernyőolvasónak szólnak).
+   Az oldal saját CSS-e adja meg a sor elrendezését (grid-template-columns / -areas telefonon).
+   ========================================================================== */
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table[hidden] {
+  display: none;
+}
+
+/* Telefonon a fejléc szövege látványosan rejtett, de a képernyőolvasó felolvassa */
+.data-table__head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.data-table tbody,
+.data-table__row {
+  display: block;
+}
+
+.data-table__row {
+  display: grid;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-divider);
+}
+
+.data-table__row > td {
+  padding: 0;
+}
+
+@media (min-width: 900px) {
+  .data-table thead {
+    display: table-header-group;
+  }
+
+  .data-table thead tr {
+    display: table-row;
+  }
+
+  .data-table tbody {
+    display: table-row-group;
+  }
+
+  .data-table__row {
+    display: table-row;
+  }
+
+  .data-table th {
+    display: table-cell;
+    padding: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: left;
+    color: var(--color-text-muted);
+  }
+
+  .data-table__head {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .data-table__row > td {
+    display: table-cell;
+    padding: 10px 8px;
+    vertical-align: middle;
+    border-top: 1px solid var(--color-divider);
+  }
+}

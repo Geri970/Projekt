@@ -1,17 +1,21 @@
 package hu.csongor.demo.dto.response;
 
-public class SzakkorResponse {
+// A szakkör adatai a front-end számára (lista és részletek oldal is ezt használja).
+public class ClubResponse {
 
-    private Integer id;
-    private String name;
-    private String leiras;
-    private String idopont;
-    private String helyszin;
-    private Integer maxLetszam;
-    private Long jelentkezokSzama;
-    private Double atlagErtekeles;
+    private final Integer id;
+    private final String name;
+    private final String leiras;
+    private final String idopont;
+    private final String helyszin;
+    private final Integer maxLetszam;
+    private final Long jelentkezokSzama;
+    private final Double atlagErtekeles;      // null, ha még nincs értékelés
+    private final Long ertekelesekSzama;
+    private final String tanarNev;            // null, ha a tanár nem található
+    private final String kategoria;           // "SZAKKOR" vagy "SPORT"
 
-    public SzakkorResponse(
+    public ClubResponse(
             Integer id,
             String name,
             String leiras,
@@ -19,7 +23,10 @@ public class SzakkorResponse {
             String helyszin,
             Integer maxLetszam,
             Long jelentkezokSzama,
-            Double atlagErtekeles) {
+            Double atlagErtekeles,
+            Long ertekelesekSzama,
+            String tanarNev,
+            String kategoria) {
 
         this.id = id;
         this.name = name;
@@ -29,37 +36,20 @@ public class SzakkorResponse {
         this.maxLetszam = maxLetszam;
         this.jelentkezokSzama = jelentkezokSzama;
         this.atlagErtekeles = atlagErtekeles;
+        this.ertekelesekSzama = ertekelesekSzama;
+        this.tanarNev = tanarNev;
+        this.kategoria = kategoria;
     }
 
-    public Integer getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getLeiras() {
-        return leiras;
-    }
-
-    public String getIdopont() {
-        return idopont;
-    }
-
-    public String getHelyszin() {
-        return helyszin;
-    }
-
-    public Integer getMaxLetszam() {
-        return maxLetszam;
-    }
-
-    public Long getJelentkezokSzama() {
-        return jelentkezokSzama;
-    }
-    public Double getAtlagErtekeles() {
-        return atlagErtekeles;
-    }
-
+    public Integer getId() { return id; }
+    public String getName() { return name; }
+    public String getLeiras() { return leiras; }
+    public String getIdopont() { return idopont; }
+    public String getHelyszin() { return helyszin; }
+    public Integer getMaxLetszam() { return maxLetszam; }
+    public Long getJelentkezokSzama() { return jelentkezokSzama; }
+    public Double getAtlagErtekeles() { return atlagErtekeles; }
+    public Long getErtekelesekSzama() { return ertekelesekSzama; }
+    public String getTanarNev() { return tanarNev; }
+    public String getKategoria() { return kategoria; }
 }

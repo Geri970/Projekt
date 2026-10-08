@@ -1,0 +1,137 @@
+/* ==========================================================================
+   teacher-clubs.css – a tanári Szakkörök kezelése oldal kinézete.
+   A táblázat alapja a Shared/css/tables.css-ben, az oldalfejléc / chip / üres állapot / megerősítő ablak a components.css-ben van.
+   Mobile-first: az alap a telefonos nézet (a sorok kártyák), 900px felett táblázat.
+   ========================================================================== */
+
+.teacher-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Telefonon rövidebb felirat, számítógépen a teljes */
+.page-header__action-long {
+  display: none;
+}
+
+.clubs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.clubs-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- Sor: telefonon kártya --- */
+.club-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name     category"
+    "time     time"
+    "place    place"
+    "capacity actions";
+}
+
+.club-row__name { grid-area: name; }
+.club-row__category { grid-area: category; }
+.club-row__time { grid-area: time; font-size: 0.8125rem; }
+.club-row__place { grid-area: place; font-size: 0.8125rem; color: var(--color-text-muted); }
+.club-row__capacity { grid-area: capacity; }
+.club-row__actions { grid-area: actions; }
+
+.club-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.club-name strong {
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.club-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  color: #fff;
+  border-radius: 10px;
+}
+
+.club-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- Létszám: szöveg + sáv --- */
+.capacity__text {
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.capacity__bar {
+  display: block;
+  width: 130px;
+  max-width: 100%;
+  height: 6px;
+  appearance: none;
+  background: var(--color-divider);
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.capacity__bar::-webkit-progress-bar {
+  background: var(--color-divider);
+}
+
+.capacity__bar::-webkit-progress-value {
+  background: var(--color-action);
+  border-radius: 999px;
+}
+
+.capacity__bar::-moz-progress-bar {
+  background: var(--color-action);
+  border-radius: 999px;
+}
+
+.capacity__bar[data-level="high"]::-webkit-progress-value { background: var(--color-status-warning-bar); }
+.capacity__bar[data-level="high"]::-moz-progress-bar { background: var(--color-status-warning-bar); }
+
+/* ===== Számítógépes nézet ===== */
+@media (min-width: 900px) {
+  .teacher-page {
+    gap: 18px;
+  }
+
+  .page-header__action-long {
+    display: inline;
+  }
+
+  .page-header__action-short {
+    display: none;
+  }
+
+  .clubs-panel {
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .club-table .club-row__time { font-size: inherit; }
+  .club-table .club-row__place { font-size: inherit; color: inherit; }
+
+  .club-table th.club-table__actions-head {
+    text-align: right;
+  }
+}

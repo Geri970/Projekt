@@ -1,20 +1,20 @@
 package hu.csongor.demo.repository;
 
-import hu.csongor.demo.entity.Hirdetmeny;
+import hu.csongor.demo.entity.Notice;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface HirdetmenyRepository
-        extends JpaRepository<Hirdetmeny, Integer> {
+public interface NoticeRepository
+        extends JpaRepository<Notice, Integer> {
 
-    List<Hirdetmeny> findByIsDeletedFalse();
+    List<Notice> findByIsDeletedFalse();
 
-    List<Hirdetmeny> findBySchoolIdAndIsDeletedFalse(
+    List<Notice> findBySchoolIdAndIsDeletedFalse(
             Integer schoolId
     );
 
-    List<Hirdetmeny> findByTeacherIdAndIsDeletedFalse(
+    List<Notice> findByTeacherIdAndIsDeletedFalse(
             Integer teacherId
     );
 }

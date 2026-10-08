@@ -23,6 +23,16 @@ public class School {
 
     @Column(name = "status")
     private String statusz;
+
+    // OM azonosító (6 számjegy) és intézménytípus (lásd SchoolType); a régi iskoláknál null
+    @Column(name = "om_id")
+    private String omAzonosito;
+    @Column(name = "institution_type")
+    private String intezmenyTipus;
+
+    // Az alapítási kérelmet benyújtó felhasználó (a jóváhagyáskor tanár lesz); a régi iskoláknál null
+    @Column(name = "founder_id")
+    private Integer founderId;
     @Column(name = "created_at",  updatable = false)
     private LocalDateTime createdAt;
     @Column(name = "updated_at")
@@ -67,6 +77,12 @@ public class School {
     public void setStatusz(String statusz) {
         this.statusz = statusz;
     }
+    public String getOmAzonosito() {return omAzonosito;}
+    public void setOmAzonosito(String omAzonosito) {this.omAzonosito = omAzonosito;}
+    public String getIntezmenyTipus() {return intezmenyTipus;}
+    public void setIntezmenyTipus(String intezmenyTipus) {this.intezmenyTipus = intezmenyTipus;}
+    public Integer getFounderId() {return founderId;}
+    public void setFounderId(Integer founderId) {this.founderId = founderId;}
     public LocalDateTime getCreatedAt() {return createdAt;}
     public void setCreatedAt(LocalDateTime createdAt) {this.createdAt = createdAt;}
     public LocalDateTime getUpdatedAt() {return updatedAt;}

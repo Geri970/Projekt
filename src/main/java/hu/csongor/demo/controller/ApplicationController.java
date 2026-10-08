@@ -1,7 +1,12 @@
 package hu.csongor.demo.controller;
 
-import hu.csongor.demo.entity.Jelentkezes;
-import hu.csongor.demo.service.JelentkezesService;
+import hu.csongor.demo.dto.request.ApplicationRequest;
+import hu.csongor.demo.dto.request.StatusUpdateRequest;
+import hu.csongor.demo.dto.response.TeacherApplicationResponse;
+import hu.csongor.demo.entity.Application;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import hu.csongor.demo.service.ApplicationService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -9,41 +14,65 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/jelentkezes")
-public class JelentkezesController {
+public class ApplicationController {
 
-    private final JelentkezesService jelentkezesService;
+    private final ApplicationService applicationService;
 
-    public JelentkezesController(JelentkezesService jelentkezesService) {
-        this.jelentkezesService = jelentkezesService;
+    public ApplicationController(ApplicationService applicationService) {
+        this.applicationService = applicationService;
     }
 
     @PostMapping
-    public Object jelentkezes(@RequestBody Jelentkezes jelentkezes) {
-        return jelentkezesService.jelentkezes(jelentkezes);
+    public ResponseEntity<Application> jelentkezes(@RequestBody ApplicationRequest request) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(applicationService.jelentkezes(request));
     }
 
     @GetMapping
-    public List<Jelentkezes> getAllJelentkezes() {
-        return jelentkezesService.getAllJelentkezes();
+    public List<Application> getAllJelentkezes() {
+        return applicationService.getAllJelentkezes();
     }
 
     @GetMapping("/szakkor/{id}/db")
     public Map<String, Long> getJelentkezokSzama(@PathVariable Integer id) {
-        return jelentkezesService.getJelentkezokSzama(id);
+        return applicationService.getJelentkezokSzama(id);
     }
 
     @GetMapping("/user/{id}")
-    public List<Jelentkezes> getUserJelentkezesek(@PathVariable Integer id) {
-        return jelentkezesService.getUserJelentkezesek(id);
+    public List<Application> getUserJelentkezesek(@PathVariable Integer id) {
+        return applicationService.getUserJelentkezesek(id);
     }
 
     @GetMapping("/szakkor/{id}")
-    public List<Jelentkezes> getSzakkorJelentkezoi(@PathVariable Integer id) {
-        return jelentkezesService.getSzakkorJelentkezoi(id);
+    public List<Application> getSzakkorJelentkezoi(@PathVariable Integer id) {
+        return applicationService.getSzakkorJelentkezoi(id);
     }
 
+    // A tanár szakköreire érkezett jelentkezések (a tanári oldal listája)
+    // Hiba: 404 (nincs ilyen felhasználó), 403 (nem tanár)
+    @GetMapping("/teacher/{teacherId}")
+    public List<TeacherApplicationResponse> getTeacherApplications(@PathVariable Integer teacherId) {
+        return applicationService.getTeacherApplications(teacherId);
+    }
+
+    // A tanár elfogadja / elutasítja a jelentkezést. Siker: 200 + a frissített jelentkezés
+    // Hiba: 400 (hibás állapot), 403 (nem az ő szakköre), 404, 409 (betelt) JSON-nal: { field, message }
+    @PutMapping("/{id}/status")
+    public TeacherApplicationResponse updateStatus(
+            @PathVariable Integer id,
+            @RequestBody StatusUpdateRequest request) {
+
+        return applicationService.updateStatus(id, request);
+    }
+
+    // Siker: 204 No Content. Hiba: 404 vagy 403, JSON-nal: { field, message }
     @DeleteMapping("/{id}")
-    public String torles(@PathVariable Integer id) {
-        return jelentkezesService.torles(id);
+    public ResponseEntity<Void> torles(
+            @PathVariable Integer id,
+            @RequestParam("userId") Integer userId) {
+
+        applicationService.torles(id, userId);
+        return ResponseEntity.noContent().build();
     }
 }

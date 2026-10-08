@@ -1,0 +1,76 @@
+/* ==========================================================================
+   charts.css – a grafikonok közös kinézete (Dashboard és Statisztikák): sáv, kördiagram, színek.
+   A sáv színét a --tone, a kördiagram színeit a --donut változó adja (a JS állítja be).
+   ========================================================================== */
+
+/* Két adatsor színe a vonaldiagramon (sötét módban saját, a sötét háttéren ellenőrzött árnyalat) */
+:root {
+  --chart-series-1: #3654f0;
+  --chart-series-2: #16a34a;
+}
+
+:root[data-theme="dark"] {
+  --chart-series-1: #5c7af2;
+  --chart-series-2: #2da85a;
+}
+
+/* --- Vékony sáv (<progress>) --- */
+.chart-bar {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  background: var(--color-divider);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.chart-bar::-webkit-progress-bar { background: var(--color-divider); }
+.chart-bar::-webkit-progress-value { background: var(--tone); border-radius: 3px; }
+.chart-bar::-moz-progress-bar { background: var(--tone); border-radius: 3px; }
+
+/* --- Kördiagram és jelmagyarázata --- */
+.share {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.share__donut {
+  width: 140px;
+  height: 140px;
+  background: var(--donut, var(--color-divider));
+  border-radius: 50%;
+  /* a közepét kivágjuk, így lesz gyűrű */
+  mask: radial-gradient(circle, transparent 42px, #000 43px);
+  -webkit-mask: radial-gradient(circle, transparent 42px, #000 43px);
+}
+
+.share__legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+
+.share__dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  background: var(--tone);
+  border-radius: 50%;
+}
+
+.share__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.share__percent { font-weight: 700; }

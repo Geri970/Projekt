@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Időpontok – Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <a class="stats-back" href="stats.html">← Vissza a statisztikákhoz</a>
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#calendar"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Időpontok</h1>
+            <p class="page-header__text">Melyik napon és idősávban van a legtöbb foglalkozás</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#calendar"></use></svg></span>
+            <p class="stat-tile__label">Foglalkozási napok</p>
+            <p class="stat-tile__number" data-stat="days">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trophy"></use></svg></span>
+            <p class="stat-tile__label">Legforgalmasabb nap</p>
+            <p class="stat-tile__number" data-stat="busiestDay">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clock"></use></svg></span>
+            <p class="stat-tile__label">Legkorábbi kezdés</p>
+            <p class="stat-tile__number" data-stat="earliest">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#map-pin"></use></svg></span>
+            <p class="stat-tile__label">Helyszínek száma</p>
+            <p class="stat-tile__number" data-stat="places">–</p>
+          </li>
+        </ul>
+        <p class="stats-note">A napot és a kezdési időt a szakkör időpont-szövegéből olvassuk ki (pl. "Kedd 15:00–17:00"); ami nem értelmezhető, az a napi és idősáv-statisztikából kimarad.</p>
+
+        <div class="stats-grid">
+
+          <section class="card panel panel--col-6" id="days-panel" aria-labelledby="days-panel-title">
+            <h2 class="panel__title" id="days-panel-title">Szakkörök a hét napjain</h2>
+            <ul class="bar-list" id="days-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-6" id="seats-panel" aria-labelledby="seats-panel-title">
+            <h2 class="panel__title" id="seats-panel-title">Foglalt helyek a hét napjain</h2>
+            <ul class="bar-list" id="seats-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-5" id="slots-panel" aria-labelledby="slots-panel-title">
+            <h2 class="panel__title" id="slots-panel-title">Kezdési idősávok</h2>
+            <ul class="bar-list" id="slots-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-7" id="timetable-panel" aria-labelledby="timetable-panel-title">
+            <h2 class="panel__title" id="timetable-panel-title">Heti órarend</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Heti órarend" hidden>
+              <table class="stat-table">
+                <thead><tr><th scope="col">Nap</th><th scope="col">Időpont</th><th scope="col">Szakkör</th><th scope="col">Helyszín</th></tr></thead>
+                <tbody id="timetable-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a kirajzoló modulok másolják, és textContent-tel töltik fel (nincs innerHTML) -->
+  <template id="bar-item-template">
+    <li class="bar-item">
+      <span class="bar-item__name" data-name></span>
+      <span class="bar-item__value" data-value></span>
+      <progress class="chart-bar bar-item__bar" data-bar max="100" value="0"></progress>
+    </li>
+  </template>
+
+  <script type="module" src="js/stats-schedule.js"></script>
+</body>
+</html>

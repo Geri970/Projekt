@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Szakkörök kezelése – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/tables.css">
+  <link rel="stylesheet" href="css/teacher-clubs.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Szakkörök kezelése</h1>
+            <p class="page-header__text" id="clubs-summary" aria-live="polite">&nbsp;</p>
+          </div>
+          <a class="btn btn--small btn--action page-header__action" data-page-link="teacherClubForm">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#plus"></use></svg>
+            <span><span class="page-header__action-long">Új szakkör létrehozása</span><span class="page-header__action-short">Új szakkör</span></span>
+          </a>
+        </header>
+
+        <section class="card clubs-panel" aria-label="Szakkörök">
+          <div class="clubs-panel__chips" id="category-filter" role="group" aria-label="Szűrés kategória szerint">
+            <button class="chip" type="button" data-category="ALL" aria-pressed="true">Összes</button>
+            <button class="chip" type="button" data-category="SZAKKOR" aria-pressed="false">Szakkörök</button>
+            <button class="chip" type="button" data-category="SPORT" aria-pressed="false">Sportok</button>
+          </div>
+
+          <!-- Visszajelzés a műveletekről (pl. törlés, mentés után) -->
+          <p class="feedback" id="clubs-feedback" role="status" hidden></p>
+
+          <!-- Hiba az adatok betöltésekor -->
+          <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+            <span id="page-error-text"></span>
+            <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+          </div>
+
+          <div class="empty-state" id="clubs-empty" hidden>
+            <p id="clubs-empty-text"></p>
+          </div>
+
+          <table class="data-table club-table" id="club-table">
+            <thead>
+              <tr>
+                <th scope="col" class="data-table__head">Szakkör</th>
+                <th scope="col" class="data-table__head">Kategória</th>
+                <th scope="col" class="data-table__head">Időpont</th>
+                <th scope="col" class="data-table__head">Helyszín</th>
+                <th scope="col" class="data-table__head">Létszám</th>
+                <th scope="col" class="data-table__head club-table__actions-head">Műveletek</th>
+              </tr>
+            </thead>
+            <!-- A sorokat a club-views.js tölti fel -->
+            <tbody id="club-rows"></tbody>
+          </table>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Megerősítés a törlés előtt (a böngésző saját <dialog> eleme: Esc-re zár, a fókuszt kezeli) -->
+  <dialog class="confirm-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title">
+    <h2 class="confirm-dialog__title" id="delete-dialog-title">Törlöd a szakkört?</h2>
+    <p class="confirm-dialog__text">A(z) <strong id="delete-club-name"></strong> szakkör eltűnik a listákból, a diákok már nem találják meg. Ez a művelet nem vonható vissza.</p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--outline" id="delete-abort" type="button">Mégsem</button>
+      <button class="btn btn--small btn--danger" id="delete-confirm" type="button">Törlés</button>
+    </div>
+  </dialog>
+
+  <!-- Sablon: a club-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="club-row-template">
+    <tr class="data-table__row club-row">
+      <td class="club-row__name">
+        <div class="club-name">
+          <span class="club-icon" data-icon-box aria-hidden="true">
+            <svg class="icon"><use data-icon href=""></use></svg>
+          </span>
+          <strong data-name></strong>
+        </div>
+      </td>
+      <td class="club-row__category"><span class="status-pill" data-category></span></td>
+      <td class="club-row__time" data-time></td>
+      <td class="club-row__place" data-place></td>
+      <td class="club-row__capacity">
+        <p class="capacity__text" data-capacity-text></p>
+        <progress class="capacity__bar" data-capacity-bar aria-hidden="true"></progress>
+      </td>
+      <td class="club-row__actions">
+        <div class="icon-actions">
+          <a class="icon-action icon-action--applicants" data-applicants>
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg>
+          </a>
+          <a class="icon-action icon-action--edit" data-edit>
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#pencil"></use></svg>
+          </a>
+          <button class="icon-action icon-action--delete" type="button" data-delete>
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trash"></use></svg>
+          </button>
+        </div>
+      </td>
+    </tr>
+  </template>
+
+  <script type="module" src="js/clubs.js"></script>
+</body>
+</html>

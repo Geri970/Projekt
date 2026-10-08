@@ -1,0 +1,496 @@
+/* ==========================================================================
+   shell.css – az alkalmazás közös kerete a bejelentkezés utáni oldalakon:
+   oldalsáv, felső sáv, alsó menü, valamint a bennük használt apró elemek.
+   Mobile-first: az alap a telefonos nézet (felső sáv + alsó menü),
+   900px felett oldalsáv jelenik meg, az alsó menü eltűnik.
+   ========================================================================== */
+
+/* --- Oldalváz --- */
+.app {
+  min-height: 100vh;
+  background: var(--color-app-bg);
+}
+
+.app__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  padding-bottom: 88px; /* hely az alsó menünek */
+}
+
+.app__content {
+  flex-grow: 1;
+  padding: 16px;
+}
+
+/* "Ugrás a tartalomra" link: csak billentyűzetes fókusznál látszik */
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  color: #fff;
+  background: var(--color-action);
+  border-radius: 8px;
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+/* A még nem elkészült oldalakra mutató linkek */
+[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* --- Közös apró elemek --- */
+.icon-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--color-chip-text);
+  background: var(--color-surface);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--color-badge-bg);
+  border-radius: 999px;
+}
+
+.badge[hidden] {
+  display: none;
+}
+
+/* Az ikon sarkára tűzött kisebb számláló */
+.badge--corner {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 0.625rem;
+}
+
+.role-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.role-pill--student {
+  color: var(--color-role-student-text);
+  background: var(--color-role-student-bg);
+}
+
+.role-pill--teacher {
+  color: var(--color-role-teacher-text);
+  background: var(--color-role-teacher-bg);
+}
+
+.role-pill--admin {
+  color: var(--color-role-admin-text);
+  background: var(--color-role-admin-bg);
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--avatar-bg, linear-gradient(135deg, #3257d0, #5b8def)); /* a választott színt az avatar-color--* osztály adja */
+  border-radius: 50%;
+}
+
+/* --- Felső sáv (telefonon sötétkék fejléc, számítógépen világos sáv) --- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  color: #fff;
+  background: linear-gradient(90deg, var(--color-sidebar-start), var(--color-sidebar-end));
+}
+
+.topbar__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #fff;
+  text-decoration: none;
+}
+
+.topbar__logo-name span {
+  color: #7fb8ff;
+}
+
+.topbar__spacer {
+  flex-grow: 1;
+}
+
+/* Telefonon a fejléc ikonjai a sötét háttéren halványabb "üveg" gombok */
+.topbar .icon-button {
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+}
+
+.topbar__search {
+  display: none; /* telefonon a nagyító gomb nyitja meg */
+  flex-basis: 100%;
+  align-items: center;
+  gap: 10px;
+  order: 10; /* a fejléc alá kerül új sorba */
+  height: 40px;
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.topbar.is-search-open .topbar__search {
+  display: flex;
+}
+
+.topbar__search:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.topbar__search input {
+  flex-grow: 1;
+  min-width: 0;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  outline: none; /* a fókuszt a .topbar__search:focus-within jelzi */
+}
+
+.topbar__search input::placeholder {
+  color: var(--color-placeholder);
+}
+
+/* Telefonon kisebb téma-kapcsoló, hogy minden elférjen a fejlécben */
+.topbar .theme-toggle {
+  padding: 2px;
+}
+
+.topbar .theme-toggle__button {
+  width: 32px;
+  height: 28px;
+}
+
+.topbar .theme-toggle .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Csak számítógépen látszó elemek */
+.topbar__messages,
+.topbar__divider,
+.topbar__user,
+.topbar__avatar-link {
+  display: none;
+}
+
+/* --- Alsó menü (csak telefonon) --- */
+.tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-divider);
+  box-shadow: 0 -6px 20px rgb(15 23 42 / 6%);
+}
+
+.tabbar__list {
+  display: flex;
+  height: 72px;
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.tab__icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 30px;
+  border-radius: 999px;
+}
+
+.tab[aria-current="page"] {
+  font-weight: 700;
+  color: var(--color-accent-text);
+}
+
+.tab[aria-current="page"] .tab__icon {
+  background: var(--color-soft-accent-bg);
+}
+
+/* --- Oldalsáv (csak számítógépen) --- */
+.sidebar {
+  display: none;
+}
+
+/* ===== Számítógépes nézet ===== */
+@media (min-width: 900px) {
+  .app {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
+  .app__main {
+    padding-bottom: 0;
+  }
+
+  .app__content {
+    padding: 20px 28px;
+  }
+
+  .tabbar {
+    display: none;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    color: #dbe4ff;
+    background: linear-gradient(180deg, var(--color-sidebar-start) 0%, var(--color-sidebar-end) 100%);
+  }
+
+  /* Halvány háttér-illusztráció az oldalsáv alján */
+  .sidebar::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 80px;
+    left: 0;
+    height: 260px;
+    background: url("../assets/img/sidebar-illustration.svg") center / cover no-repeat;
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  .sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 22px 20px 20px;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .sidebar__logo {
+    width: 46px;
+    height: 46px;
+  }
+
+  .sidebar__name {
+    display: block;
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+
+  .sidebar__slogan {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.6875rem;
+    color: #b9c8f5;
+  }
+
+  .sidebar__nav {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 12px;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #dbe4ff;
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 12px;
+  }
+
+  .nav-link:hover:not([aria-disabled="true"], [aria-current="page"]) {
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .nav-link[aria-current="page"] {
+    font-weight: 700;
+    color: #18306f;
+    background: #f8f9fc;
+  }
+
+  .nav-link__label {
+    flex-grow: 1;
+  }
+
+  /* Kiemelt, szaggatott keretes pont ("Iskola létrehozása") */
+  .nav-link--highlighted {
+    margin-top: 14px;
+    background: rgb(255 255 255 / 8%);
+    border: 1px dashed rgb(255 255 255 / 40%);
+  }
+
+  .nav-link__new {
+    padding: 2px 8px;
+    font-size: 0.625rem;
+    font-weight: 800;
+    color: #0b1f52;
+    background: #4da3ff;
+    border-radius: 999px;
+  }
+
+  .sidebar__logout {
+    position: absolute;
+    right: 16px;
+    bottom: 20px;
+    left: 16px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 46px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--color-badge-bg);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  /* Felső sáv: világos, kereső + ikonok + felhasználó */
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 14px;
+    height: 64px;
+    padding: 0 28px;
+    color: var(--color-text);
+    background: var(--color-topbar-bg);
+    border-bottom: 1px solid var(--color-divider);
+  }
+
+  .topbar__logo,
+  .topbar__search-toggle {
+    display: none;
+  }
+
+  .topbar__search {
+    display: flex;
+    flex-basis: 420px;
+    order: 0;
+    max-width: 420px;
+    height: 40px;
+  }
+
+  .topbar .icon-button {
+    color: var(--color-chip-text);
+    background: var(--color-surface);
+  }
+
+  .topbar .theme-toggle {
+    padding: 3px;
+  }
+
+  .topbar .theme-toggle__button {
+    width: 40px;
+    height: 32px;
+  }
+
+  .topbar .theme-toggle .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .topbar__messages {
+    display: flex;
+  }
+
+  .topbar__divider {
+    display: block;
+    width: 1px;
+    height: 28px;
+    margin: 0 4px;
+    background: var(--color-border);
+  }
+
+  .topbar__user {
+    display: block;
+    text-align: right;
+  }
+
+  .topbar__greeting {
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .topbar__avatar-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+}

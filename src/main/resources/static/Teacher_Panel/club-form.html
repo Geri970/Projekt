@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Szakkör szerkesztése – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/forms.css">
+  <link rel="stylesheet" href="css/club-form.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="form-page" id="form-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#plus"></use></svg></span>
+          <div>
+            <nav class="breadcrumb" aria-label="Morzsamenü">
+              <a data-page-link="teacherClubs">Szakkörök</a> / <span id="breadcrumb-current">Új szakkör</span>
+            </nav>
+            <h1 class="page-header__title" id="form-title">Új szakkör létrehozása</h1>
+          </div>
+        </header>
+
+        <!-- Hiba az adatok betöltésekor (szerkesztésnél) -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <form class="card club-form plain-form" id="club-form" novalidate>
+
+          <!-- Űrlap-szintű hiba (pl. nincs kapcsolat a szerverrel); a JS tölti ki -->
+          <p class="form-alert" id="form-error" role="alert" hidden></p>
+
+          <!-- Alapadatok -->
+          <section class="club-form__section" aria-labelledby="basics-title">
+            <h2 class="club-form__section-title" id="basics-title">Alapadatok</h2>
+
+            <div class="form-field">
+              <label class="field-label" for="name">Szakkör neve</label>
+              <div class="input-box">
+                <input id="name" name="name" type="text" placeholder="pl. Robotika" maxlength="100" required
+                       autocomplete="off" aria-describedby="name-message">
+              </div>
+              <p id="name-message" class="field-message">
+                <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                <span class="field-message__text">Legfeljebb 100 karakter</span>
+              </p>
+            </div>
+
+            <fieldset class="segmented">
+              <legend class="field-label">Kategória</legend>
+              <label class="segmented__option">
+                <input type="radio" name="kategoria" value="SZAKKOR" checked>
+                <span>Szakkör</span>
+              </label>
+              <label class="segmented__option">
+                <input type="radio" name="kategoria" value="SPORT">
+                <span>Sport</span>
+              </label>
+            </fieldset>
+
+            <div class="form-field">
+              <label class="field-label" for="leiras">Leírás</label>
+              <div class="input-box input-box--multiline">
+                <textarea id="leiras" name="leiras" rows="4" maxlength="255" required
+                          placeholder="Mit csinálnak a résztvevők? Mit érdemes tudni?"
+                          aria-describedby="leiras-message"></textarea>
+              </div>
+              <p id="leiras-message" class="field-message">
+                <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                <span class="field-message__text">Legfeljebb 255 karakter</span>
+              </p>
+            </div>
+          </section>
+
+          <!-- Időpont és helyszín -->
+          <section class="club-form__section" aria-labelledby="schedule-title">
+            <h2 class="club-form__section-title" id="schedule-title">Időpont és helyszín</h2>
+            <p class="club-form__note" id="legacy-schedule-note" hidden></p>
+
+            <div class="club-form__grid">
+              <div class="form-field">
+                <label class="field-label" for="day">Nap</label>
+                <div class="input-box">
+                  <select id="day" name="day" required aria-describedby="day-message">
+                    <option value="">Válassz napot</option>
+                  </select>
+                </div>
+                <p id="day-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text"></span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="start">Kezdés</label>
+                <div class="input-box">
+                  <input id="start" name="start" type="time" required aria-describedby="start-message">
+                </div>
+                <p id="start-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text"></span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="end">Vége</label>
+                <div class="input-box">
+                  <input id="end" name="end" type="time" required aria-describedby="end-message">
+                </div>
+                <p id="end-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text"></span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="place">Helyszín</label>
+                <div class="input-box">
+                  <input id="place" name="place" type="text" placeholder="pl. 204-es terem" maxlength="100" required
+                         autocomplete="off" aria-describedby="place-message">
+                </div>
+                <p id="place-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text"></span>
+                </p>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="capacity">Max. létszám</label>
+                <div class="input-box">
+                  <input id="capacity" name="capacity" type="number" inputmode="numeric" min="1" max="500" step="1"
+                         placeholder="pl. 20" required aria-describedby="capacity-message">
+                </div>
+                <p id="capacity-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">1 és 500 között</span>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <div class="club-form__actions">
+            <a class="btn btn--outline club-form__cancel" data-page-link="teacherClubs">Mégse</a>
+            <button class="btn btn--primary club-form__submit" id="submit-button" type="submit" data-loading-text="Mentés...">
+              <span class="btn__label">Szakkör létrehozása</span>
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <script type="module" src="js/club-form.js"></script>
+</body>
+</html>

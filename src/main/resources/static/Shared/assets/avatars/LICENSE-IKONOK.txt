@@ -1,0 +1,5 @@
+A Shared/assets/avatars/avatars.svg ikonjai a Material Design Icons (Pictogrammers, https://pictogrammers.com) gyűjteményből származnak.
+Licenc: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0) – szabadon felhasználható, a licenc-hivatkozás megtartásával.
+Felhasznált ikonok: rocket-launch, robot-happy, soccer, chess-rook, music-note, code-tags, palette, leaf, book-open-page-variant, owl, trophy, star,
+cat, dog, dumbbell, gamepad-variant, flask, lightning-bolt, medal, gavel, bullhorn, message-text.
+Az ikonok az oldalba másolva vannak (nincs külső betöltés, nincs futásidejű függőség).

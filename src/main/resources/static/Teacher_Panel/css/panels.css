@@ -1,0 +1,65 @@
+/* ==========================================================================
+   panels.css – a Dashboard és a Statisztikák oldal közös része: oldalelrendezés, négy összesítő csempe, panelek.
+   A kártya, csempe, pirula és az üres állapot a Shared/css/components.css-ből jön.
+   ========================================================================== */
+
+.teacher-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- Csempék: négy darab, telefonon 2x2 --- */
+.stat-tiles--four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stat-tile__icon--accent { background: var(--color-accent); }
+.stat-tile__icon--info { background: #0e7490; }
+
+@media (min-width: 900px) {
+  .stat-tiles--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* --- Panel közös részei --- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel__title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.panel__link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.panel__link:hover { text-decoration: underline; }
+.panel__link[aria-disabled="true"] { color: var(--color-text-muted); cursor: not-allowed; text-decoration: none; }
+
+.panel__error {
+  padding: 12px;
+  font-size: 0.875rem;
+  color: var(--color-status-danger-text);
+  background: var(--color-status-danger-bg);
+  border-radius: 10px;
+}
+
+/* A [hidden] attribútum az itteni display szabályok miatt ne veszítsen */
+.panel [hidden] { display: none !important; }

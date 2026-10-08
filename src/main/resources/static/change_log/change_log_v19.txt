@@ -1,0 +1,39 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v19
+(csomag: EduSphere-projekt-v19.zip; az előző: v18; back-end változás: PUT /api/account/{id}/about + bővített válaszok; adatbázis-változás: 5 új oszlop a user táblán – backend/migration_profil.sql)
+
+PROFIL (Profile_Panel/profile.html) – új részek
+  - "Rólam" kártya az űrlapok élén (jelszó nélkül menthető):
+      * Avatar-választó "Netflix-stílusban": 12 előre megadott kép + a kezdőbetű, és 8 háttérszín. Élő előnézet. A képek saját rajzolású
+        SVG-k (Shared/assets/avatars/avatars.svg): rakéta, robot, labda, bástya, hangjegy, kód, paletta, levél, könyv, bagoly, serleg, csillag.
+        Fájlfeltöltés nincs (szándékosan: tárhely, méret- és tartalomellenőrzés nélkül).
+      * Bemutatkozás (legfeljebb 200 karakter, élő számláló), Iskola (a jóváhagyott iskolákból választható), Osztály (csak diáknál; pl. 13.B).
+  - Összefoglaló kártya: a választott avatar, az iskola és osztály ("Iskola · 13.B"; ha nincs megadva, útmutató szöveg), a bemutatkozás.
+  - Jelvények kártya: a meglévő adatokból számolódnak, megszerzésig szürkék számlálóval és folyamatjelzővel.
+      Diák: Lelkes (több mint 3 szakkör), Sokoldalú (szakkör és sport is), Sportoló, Véleményvezér (3 értékelés), Kezdeményező (5 jelentkezés), Törzstag (30 nap).
+      Tanár: Szakkörgazda (3 szakkör), Telt ház, Közkedvelt (10 értékelés), Döntéshozó (10 elbírált jelentkezés), Hírvivő (3 hirdetmény).
+  - A felső sáv (minden oldalon) a választott avatart mutatja; belépéskor a szerver válaszából, mentéskor a Profilról frissül.
+
+KÓD (DRY, SRP)
+  - Shared/js/avatar-options.js (kulcslisták), person-avatar.js (+ fillPersonAvatar, createAvatarGlyph), session.js (avatar, avatarColor tárolása),
+    paths.js (avatarUrl), shell.js (avatar a felső sávban). CSS: avatar-color--* osztályok a components.css-ben (minden szín fehér képpel 4,8:1 felett).
+  - Profile_Panel/js: avatar-picker.js (választó), profile-badges.js (jelvény-szabályok, tiszta függvények), profile-summary.js (a v18 profile-stats.js
+    utóda: számok + jelvények betöltése), profile-views.js, profile-validate.js (+ validateAbout), api.js (+ updateAbout, getApprovedSchools, fake).
+  - A közös .field-label stílus a Teacher_Panel/css/club-form.css-ből a Shared/css/forms.css-be költözött (a Profil oldalon eddig hiányzott).
+  - Az űrlap-bekötés (bindForm) kapott egy opcionális "extraValues" bemenetet az avatar-választó értékéhez.
+
+BACK-END (backend/EduSphere-backend-v19-java-fajlok.txt, SQL: backend/migration_profil.sql)
+  - User entitás: bio, avatar, avatar_color, school_id, class_name. AccountResponse (új), AboutUpdateRequest (új), AccountValidator (+ bio, avatar, szín, osztály),
+    AccountService.updateAbout, AuthResponse (+ avatar, avatarColor).
+
+ISMERT KORLÁTOK
+  - JWT nincs: a PUT /about jelszó nélkül hívható, tehát a kliens szavára bárki más bemutatkozását / avatarját átírhatja (a belépést nem érinti). JWT-vel zárandó.
+  - A tanár iskolája még nem hat a szakkör létrehozására (a SchoolResolver továbbra is a tanár eddigi szakköre alapján dönt) – következő lépés.
+  - A tanári listákban (Diákok, Jelentkezések) a kezdőbetűs kör marad: a UserResponse nem hordozza az avatart.
+  - A jelvények az aktuális adatokból számolódnak (nincs "megszerzés dátuma"): ha pl. visszavonod a jelentkezésed, a jelvény elvész.
+  - Az avatar és a szín listája a front-enden és a szerveren is megvan (két helyen kell karbantartani).
+
+ELLENŐRZÉS (őszintén)
+  - Playwright 1440 px, 390 px, sötét mód, Spring-szerződést utánzó mock szerverrel és fake móddal, diák és tanár szereppel: avatar / szín / bemutatkozás /
+    iskola / osztály mentése és törlése, újratöltés utáni állapot, hibás osztály, ismeretlen avatar (400), a keret avatarja belépés után, más oldalon és az "Adatok mentése"
+    után is, rádiók billentyűzettel (nyíl), jelvények helyes számlálói, 7+6 rácsos elrendezés, nincs vízszintes túlcsúszás; a v18 profil- és regisztrációs tesztek rendben.
+  - A Java kódot csak javac-kal fordítottam (stub-okkal); valódi Spring + MySQL futtatás nem volt, a migráció SQL-t sem futtattam (a FOREIGN KEY ezért opcionális, kikommentezve).

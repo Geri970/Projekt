@@ -1,0 +1,409 @@
+/* ==========================================================================
+   club-card.css – a szakkörkártya, amelyet a főoldal és a Szakkörök oldal is használ.
+   Két változata van: .club-card--home (főoldal) és .club-card--catalog (Szakkörök oldal).
+   Mobile-first: az alap a telefonos nézet (vízszintes kártya), 900px felett függőleges.
+   ========================================================================== */
+
+/* --- Szakkörkártya: telefonon vízszintes (kép balra), számítógépen függőleges --- */
+.club-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: var(--color-surface);
+  border-radius: 16px;
+  box-shadow: var(--color-card-shadow);
+}
+
+.club-card__media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 76px;
+  height: 76px;
+  background: var(--club-gradient);
+  border-radius: 14px;
+}
+
+.club-card__media-icon {
+  width: 36px;
+  height: 36px;
+  color: rgb(255 255 255 / 85%);
+  stroke-width: 1.4;
+}
+
+.club-card__tag,
+.club-card__badge,
+.club-card__description,
+.club-card__rating-count,
+.club-card__meta .icon {
+  display: none;
+}
+
+.club-card__body {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.club-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.club-card__name {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.club-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.club-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+/* Telefonon a sorok egymás mellett, "·" jellel elválasztva */
+.club-card__meta li + li::before {
+  content: "·";
+  margin-right: 6px;
+}
+
+.club-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Telefonon a kártya nem linkelhető egészében, ezért a Részletek gomb itt is látszik */
+.club-card__details {
+  display: flex;
+}
+
+
+/* --- Csak a katalógus-változatban látszó elemek (telefonon is) --- */
+.club-card__state {
+  display: none;
+}
+
+.club-card__capacity {
+  display: none;
+}
+
+/* Telefonon: a sáv mellett jobbra a szám (a "Létszám" felirat nem látszik) */
+.club-card--catalog .club-card__capacity {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.club-card--catalog .club-card__meta-capacity {
+  display: none; /* a katalógusban a létszámot a sáv mutatja */
+}
+
+.club-card__capacity-label {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+}
+
+.club-card__capacity-name {
+  display: none;
+}
+
+.club-card__capacity-value {
+  font-weight: 600;
+  color: var(--color-chip-text);
+}
+
+.club-card__bar {
+  flex-grow: 1;
+  height: 6px;
+  background: var(--color-divider);
+  border-radius: 999px;
+}
+
+.club-card__bar-fill {
+  height: 100%;
+  background: var(--color-status-neutral-bar);
+  border-radius: 999px;
+}
+
+.club-card__bar-fill--low {
+  background: var(--color-status-warning-bar);
+}
+
+.club-card__bar-fill--full {
+  background: var(--color-status-danger-bar);
+}
+
+.club-card--catalog .club-card__media {
+  width: 64px;
+  height: 64px;
+}
+
+.club-card--catalog .club-card__media-icon {
+  width: 32px;
+  height: 32px;
+}
+
+@media (min-width: 900px) {
+  .club-card {
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .club-card__media {
+    width: 100%;
+    height: 104px;
+    border-radius: 0;
+  }
+
+  .club-card__media-icon {
+    width: 60px;
+    height: 60px;
+    color: rgb(255 255 255 / 55%);
+    stroke-width: 1.2;
+  }
+
+  .club-card__tag {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: block;
+    padding: 3px 10px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    border-radius: 999px;
+  }
+
+  .club-card__tag--club {
+    color: #1d4ed8;
+    background: #fff;
+  }
+
+  .club-card__tag--sport {
+    color: #c2410c;
+    background: #ffedd5;
+  }
+
+  /* A kártya törzse rács: ikon + név egy sorban, alatta a leírás, a sorok, az értékelés és a gombok */
+  .club-card__body {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 8px;
+    align-content: start;
+    padding: 14px;
+  }
+
+  .club-card__head {
+    display: contents; /* a gyerekei közvetlenül a rácsba kerülnek */
+  }
+
+  .club-card__badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-row: 1;
+    grid-column: 1;
+    width: 28px;
+    height: 28px;
+    color: var(--color-accent-text);
+    background: var(--color-soft-accent-bg);
+    border-radius: 8px;
+  }
+
+  .club-card__badge .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .club-card__name {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    font-size: 1.0625rem;
+  }
+
+  .club-card__description {
+    display: -webkit-box;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    min-height: 2.8em;
+    margin-top: 6px;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .club-card__meta {
+    display: flex;
+    flex-direction: column;
+    grid-row: 3;
+    grid-column: 1 / -1;
+    gap: 5px;
+    margin-top: 8px;
+    font-size: 0.78rem;
+    color: var(--color-chip-text);
+  }
+
+  .club-card__meta li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .club-card__meta li + li::before {
+    content: none;
+  }
+
+  .club-card__meta .icon {
+    display: block;
+    width: 14px;
+    height: 14px;
+    color: var(--color-text-muted);
+  }
+
+  .club-card__rating {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .club-card__rating .icon--star-filled {
+    width: 16px;
+    height: 16px;
+  }
+
+  .club-card__rating-count {
+    display: inline;
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+
+  .club-card__actions {
+    grid-row: 5;
+    grid-column: 1 / -1;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .club-card__actions .btn,
+  .club-card__details {
+    flex: 1;
+  }
+
+
+  /* --- Katalógus-változat (Szakkörök oldal): név + értékelés egy sorban, sorok egymás mellett, létszámsáv --- */
+  .club-card--catalog .club-card__media {
+    width: 100%;
+    height: 96px;
+  }
+
+  .club-card--catalog .club-card__media-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .club-card--catalog .club-card__state {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: block;
+    padding: 3px 10px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #fff;
+    background: rgb(15 23 42 / 55%);
+    border-radius: 999px;
+  }
+
+  .club-card--catalog .club-card__body {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+
+  .club-card--catalog .club-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .club-card--catalog .club-card__badge {
+    display: none;
+  }
+
+  .club-card--catalog .club-card__name {
+    font-size: 1.125rem;
+  }
+
+  .club-card--catalog .club-card__rating {
+    margin-top: 0;
+  }
+
+  .club-card--catalog .club-card__description {
+    margin-top: 4px;
+    min-height: 2.8em;
+  }
+
+  .club-card--catalog .club-card__meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+
+  .club-card--catalog .club-card__capacity {
+    display: block;
+    margin-top: 12px;
+  }
+
+  .club-card--catalog .club-card__capacity-label {
+    margin-bottom: 5px;
+    font-size: 0.75rem;
+  }
+
+  .club-card--catalog .club-card__capacity-name {
+    display: inline;
+  }
+
+  .club-card--catalog .club-card__bar {
+    height: 7px;
+  }
+
+  .club-card--catalog .club-card__actions {
+    margin-top: 14px;
+  }
+
+  .club-card--catalog .club-card__actions .btn {
+    height: 40px;
+  }
+}

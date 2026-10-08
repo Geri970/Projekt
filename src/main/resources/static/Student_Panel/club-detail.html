@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Szakkör részletei – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/club-detail.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="detail">
+
+        <!-- Hiba: nem található a szakkör, vagy nem sikerült betölteni -->
+        <div class="form-alert detail__error" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <a class="btn btn--small btn--outline" data-page-link="studentClubs">Vissza a szakkörökhöz</a>
+        </div>
+
+        <!-- A tartalom csak sikeres betöltés után jelenik meg -->
+        <div class="detail__content" id="detail-content" hidden>
+
+          <nav class="breadcrumb" aria-label="Morzsamenü">
+            <a class="breadcrumb__link" data-page-link="studentClubs">Szakkörök</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" data-club-name></span>
+          </nav>
+
+          <!-- Fejléc (hős) a szakkör színével -->
+          <section class="hero" id="hero" aria-labelledby="club-title">
+            <svg class="icon hero__watermark" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg>
+            <div class="hero__text">
+              <span class="hero__tag" data-club-category></span>
+              <h1 class="hero__title" id="club-title" data-club-name></h1>
+              <ul class="hero__meta">
+                <li><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clock"></use></svg><span data-club-time></span></li>
+                <li><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#map-pin"></use></svg><span data-club-place></span></li>
+                <li><svg class="icon icon--star-filled" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg><span data-club-rating></span></li>
+              </ul>
+            </div>
+            <button class="btn btn--small hero__apply" type="button" data-apply>Jelentkezem</button>
+          </section>
+
+          <!-- Visszajelzés a jelentkezésről -->
+          <p class="feedback" id="detail-feedback" role="status" hidden></p>
+
+          <div class="detail__columns">
+
+            <div class="detail__main">
+              <section class="card panel" aria-labelledby="description-title">
+                <h2 class="section-title" id="description-title">Leírás</h2>
+                <p class="panel__text" data-club-description></p>
+                <ul class="facts">
+                  <li class="fact"><span class="fact__label">Időpont</span><span class="fact__value" data-club-time></span></li>
+                  <li class="fact"><span class="fact__label">Helyszín</span><span class="fact__value" data-club-place></span></li>
+                  <li class="fact"><span class="fact__label">Résztvevők</span><span class="fact__value" data-club-members></span></li>
+                </ul>
+              </section>
+
+              <!-- Mobilon a létszám-kártya itt jelenik meg (a CSS rendezi a sorrendet) -->
+
+              <!-- Következő alkalmak: csak akkor látszik, ha a szerver küld ilyen adatot -->
+              <section class="card panel" id="sessions-section" aria-labelledby="sessions-title" hidden>
+                <h2 class="section-title" id="sessions-title">Következő alkalmak</h2>
+                <ul class="session-list" id="session-list"></ul>
+              </section>
+
+              <section class="card panel" aria-labelledby="reviews-title">
+                <h2 class="section-title" id="reviews-title">Értékelések</h2>
+                <ul class="review-list" id="review-list"></ul>
+                <p class="panel__empty" id="review-empty" hidden>Még nem érkezett értékelés.</p>
+              </section>
+            </div>
+
+            <div class="detail__side">
+              <section class="card panel panel--info" aria-labelledby="info-title">
+                <h2 class="panel__title" id="info-title">Szakkör adatai</h2>
+
+                <div class="teacher" id="teacher" hidden>
+                  <span class="avatar" data-teacher-initial aria-hidden="true"></span>
+                  <div>
+                    <p class="teacher__name" data-teacher-name></p>
+                    <p class="teacher__role">Vezető tanár</p>
+                  </div>
+                </div>
+
+                <div class="capacity">
+                  <p class="capacity__label"><span>Létszám</span><strong data-club-capacity></strong></p>
+                  <div class="capacity__bar"><div class="capacity__fill" id="capacity-fill"></div></div>
+                  <p class="capacity__hint" id="capacity-hint"></p>
+                </div>
+
+                <dl class="info-rows" id="info-rows">
+                  <div class="info-row" data-optional="kezdes"><dt>Kezdés</dt><dd data-info-start></dd></div>
+                  <div class="info-row" data-optional="korosztaly"><dt>Korosztály</dt><dd data-info-age></dd></div>
+                  <div class="info-row" data-optional="jelentkezesMod"><dt>Jelentkezés</dt><dd data-info-mode></dd></div>
+                </dl>
+
+                <button class="btn btn--action panel__apply" type="button" data-apply>Jelentkezem</button>
+                <!-- TODO-BACKEND: az üzenetküldés (tanárnak) funkció a back-endben még nincs -->
+                <a class="btn btn--outline panel__message" data-page-link="studentMessages">Üzenet a tanárnak</a>
+              </section>
+
+              <!-- Feltételek: csak akkor látszik, ha a szerver küld ilyen adatot -->
+              <section class="card panel" id="conditions-section" aria-labelledby="conditions-title" hidden>
+                <h2 class="panel__title" id="conditions-title">Feltételek</h2>
+                <ul class="conditions" id="condition-list"></ul>
+              </section>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a detail-views.js ezeket másolja, és textContent-tel tölti fel -->
+  <template id="session-template">
+    <li class="session">
+      <span class="session__date"><strong data-session-day></strong><span data-session-month></span></span>
+      <div>
+        <p class="session__topic" data-session-topic></p>
+        <p class="session__time" data-session-time></p>
+      </div>
+    </li>
+  </template>
+
+  <template id="review-template">
+    <li class="review">
+      <span class="avatar review__avatar" data-review-initial aria-hidden="true"></span>
+      <div>
+        <p class="review__head"><strong data-review-name></strong> <span class="review__meta">· <time data-review-date></time> · <span data-review-stars></span></span></p>
+        <p class="review__text" data-review-text></p>
+      </div>
+    </li>
+  </template>
+
+  <script type="module" src="js/club-detail.js"></script>
+</body>
+</html>

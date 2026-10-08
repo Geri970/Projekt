@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iskola létrehozása – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/forms.css">
+  <link rel="stylesheet" href="css/school.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="school-page" id="school-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Iskola létrehozása</h1>
+            <p class="page-header__text">Add meg az intézmény adatait. A kérelmet az EduSphere adminisztrátorai ellenőrzik és hagyják jóvá.</p>
+          </div>
+        </header>
+
+        <!-- Hiba az adatok betöltésekor -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <!-- Ha most nem küldhető kérelem (már tag, függő csatlakozási kérelem), az ok itt jelenik meg -->
+        <p class="card school-notice" id="school-block" role="status" tabindex="-1" hidden></p>
+
+        <!-- 1. nézet: a kérelem űrlapja -->
+        <div class="school-layout" id="view-form" hidden>
+
+          <section class="card side-card side-card--steps" aria-labelledby="steps-title">
+            <h2 class="side-card__title" id="steps-title">Hogyan működik?</h2>
+            <ol class="steps">
+              <li class="steps__item">
+                <span class="steps__number steps__number--blue" aria-hidden="true">1</span>
+                <div><p class="steps__title">Kérelem beküldése</p><p class="steps__text">Kitöltöd az iskola és a kérelmező adatait.</p></div>
+              </li>
+              <li class="steps__item">
+                <span class="steps__number steps__number--orange" aria-hidden="true">2</span>
+                <div><p class="steps__title">Admin ellenőrzés</p><p class="steps__text">Csapatunk átnézi az adatokat és az igazolást.</p></div>
+              </li>
+              <li class="steps__item">
+                <span class="steps__number steps__number--green" aria-hidden="true">3</span>
+                <div><p class="steps__title">Tanári rang</p><p class="steps__text">Jóváhagyás után tanár leszel, és iskoládban további tanárokat is kinevezhetsz.</p></div>
+              </li>
+            </ol>
+          </section>
+
+          <form class="school-form plain-form" id="school-form" novalidate aria-label="Iskola-alapítási kérelem">
+            <p class="form-alert" id="school-form-error" role="alert" hidden></p>
+
+            <!-- 1-4. szekció: a form-views.js tölti a school-fields.js alapján -->
+            <div id="form-sections"></div>
+
+            <!-- 5. szekció: igazoló dokumentum -->
+            <section class="card form-section" aria-labelledby="document-title">
+              <h2 class="form-section__title"><span class="form-section__number" aria-hidden="true">5</span><span id="document-title">Igazoló dokumentum</span></h2>
+              <div class="form-field">
+                <label class="dropzone" id="dropzone" for="school-document">
+                  <span class="dropzone__icon" aria-hidden="true"><svg class="icon"><use href="../Shared/assets/icons/icons.svg#download"></use></svg></span>
+                  <span class="dropzone__body">
+                    <span class="dropzone__title">Húzd ide a fájlt, vagy válaszd ki a gépedről</span>
+                    <span class="dropzone__text">Megbízólevél, munkáltatói igazolás vagy az iskola hivatalos levele a kérelemről. PDF, JPG vagy PNG, legfeljebb 5 MB.</span>
+                  </span>
+                  <span class="btn btn--small btn--outline dropzone__button">Fájl kiválasztása</span>
+                  <input class="visually-hidden" id="school-document" name="document" type="file"
+                         accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" aria-describedby="school-document-message">
+                </label>
+                <p class="dropzone__file" id="document-file" hidden>
+                  <span id="document-file-name"></span>
+                  <button class="btn btn--small btn--outline" id="document-remove" type="button">Eltávolítás</button>
+                </p>
+                <p id="school-document-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text">Az igazolást csak az adminisztrátorok látják.</span>
+                </p>
+              </div>
+            </section>
+
+            <!-- Nyilatkozatok és küldés -->
+            <section class="card form-section form-section--consents" aria-label="Nyilatkozatok">
+              <div class="form-field">
+                <label class="consent">
+                  <input type="checkbox" id="consent-data" name="adatkezelesElfogadva" aria-describedby="consent-data-message">
+                  <span>Elfogadom az <a data-page-link="privacyPolicy">adatkezelési tájékoztatót</a>, és hozzájárulok, hogy a megadott adatokat az EduSphere a kérelem elbírálásához kezelje.</span>
+                </label>
+                <p id="consent-data-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text"></span>
+                </p>
+              </div>
+              <div class="form-field">
+                <label class="consent">
+                  <input type="checkbox" id="consent-declaration" name="nyilatkozatElfogadva" aria-describedby="consent-declaration-message">
+                  <span>Kijelentem, hogy a megadott adatok valósak, és jogosult vagyok az intézmény nevében a kérelem benyújtására.</span>
+                </label>
+                <p id="consent-declaration-message" class="field-message">
+                  <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+                  <span class="field-message__text"></span>
+                </p>
+              </div>
+
+              <div class="school-form__actions">
+                <a class="btn state-action state-action--outline" id="school-cancel">Mégse</a>
+                <button class="btn state-action state-action--primary" id="school-submit" type="submit" data-loading-text="Küldés...">
+                  <span class="btn__label">Kérelem beküldése</span>
+                </button>
+              </div>
+            </section>
+          </form>
+
+          <div class="school-info">
+            <aside class="side-card side-card--privacy" aria-labelledby="privacy-title">
+              <h2 class="side-card__title side-card__title--accent" id="privacy-title">
+                <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#shield-check"></use></svg>Adatvédelem
+              </h2>
+              <p class="side-card__text">Csak az intézmény nyilvános, hivatalos adatait és a kérelmező kapcsolattartási adatait kérjük. Nem kérünk személyi igazolvány számot, lakcímet vagy adószámot.</p>
+            </aside>
+            <aside class="card side-card" aria-labelledby="time-title">
+              <h2 class="side-card__title" id="time-title">Elbírálási idő</h2>
+              <p class="side-card__text">Általában 1–2 munkanap. Az eredményről értesítést és üzenetet kapsz.</p>
+            </aside>
+          </div>
+        </div>
+
+        <!-- 2. nézet: a kérelem állapota (beérkezett / elutasítva / elfogadva) -->
+        <div class="school-layout school-layout--status" id="view-status" hidden>
+          <div class="school-status-main">
+            <section class="card state-card state-card--left" aria-labelledby="status-title">
+              <span class="state-tile" id="status-tile" aria-hidden="true"><svg class="icon"><use href=""></use></svg></span>
+              <span class="status-pill" id="status-pill"></span>
+              <h2 class="state-card__title" id="status-title" tabindex="-1"></h2>
+              <p class="state-card__text" id="status-text"></p>
+              <p class="state-card__reason" id="status-reason" hidden>
+                <span class="state-card__reason-label">Az elutasítás indoka</span>
+                <span id="status-reason-text"></span>
+              </p>
+              <p class="state-card__id">Kérelem azonosítója: <strong id="status-id"></strong></p>
+            </section>
+
+            <section class="card" aria-labelledby="timeline-title">
+              <h2 class="side-card__title" id="timeline-title">A kérelem útja</h2>
+              <ol class="timeline" id="timeline"></ol>
+            </section>
+
+            <div class="state-actions" id="status-actions"></div>
+          </div>
+
+          <section class="card side-card" aria-labelledby="submitted-title">
+            <h2 class="side-card__title" id="submitted-title">Beküldött adatok</h2>
+            <dl class="data-list" id="data-list"></dl>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Megerősítés a visszavonás előtt (a böngésző saját <dialog> eleme: Esc-re zár, a fókuszt kezeli) -->
+  <dialog class="confirm-dialog" id="withdraw-dialog" aria-labelledby="withdraw-dialog-title">
+    <h2 class="confirm-dialog__title" id="withdraw-dialog-title">Visszavonod a kérelmet?</h2>
+    <p class="confirm-dialog__text">A(z) <strong id="withdraw-school-name"></strong> alapítási kérelme és a feltöltött igazoló dokumentum törlődik. Később új kérelmet adhatsz be.</p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--outline" id="withdraw-abort" type="button">Mégsem</button>
+      <button class="btn btn--small btn--danger" id="withdraw-confirm" type="button">Visszavonom</button>
+    </div>
+  </dialog>
+
+  <!-- Sablonok: a form-views.js és a status-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="form-section-template">
+    <section class="card form-section">
+      <h2 class="form-section__title"><span class="form-section__number" data-number aria-hidden="true"></span><span data-title></span></h2>
+      <div class="field-grid" data-fields></div>
+    </section>
+  </template>
+
+  <template id="form-field-template">
+    <div class="form-field">
+      <label class="field-label"><span data-label></span><span class="field-required" data-required aria-hidden="true"> *</span></label>
+      <div class="input-box" data-control></div>
+      <p class="field-message">
+        <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+        <span class="field-message__text"></span>
+      </p>
+    </div>
+  </template>
+
+  <template id="timeline-step-template">
+    <li class="timeline__step">
+      <span class="timeline__dot" data-dot aria-hidden="true"><svg class="icon"><use href=""></use></svg></span>
+      <div>
+        <p class="timeline__title" data-title></p>
+        <p class="timeline__text" data-text></p>
+      </div>
+    </li>
+  </template>
+
+  <template id="data-row-template">
+    <div class="data-list__row">
+      <dt data-label></dt>
+      <dd data-value></dd>
+    </div>
+  </template>
+
+  <script type="module" src="js/school-form.js"></script>
+</body>
+</html>

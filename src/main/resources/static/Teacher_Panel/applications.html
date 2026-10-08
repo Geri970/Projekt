@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jelentkezések kezelése – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/tables.css">
+  <link rel="stylesheet" href="css/teacher-applications.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Jelentkezések kezelése</h1>
+            <p class="page-header__text">Hagyd jóvá vagy utasítsd el a diákok jelentkezéseit</p>
+          </div>
+        </header>
+
+        <!-- Összesítő csempék -->
+        <ul class="stat-tiles" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clock"></use></svg></span>
+            <p class="stat-tile__label">Függőben</p>
+            <p class="stat-tile__number" data-stat="FUGGOBEN">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#check"></use></svg></span>
+            <p class="stat-tile__label">Jóváhagyva</p>
+            <p class="stat-tile__number" data-stat="JOVAHAGYVA">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--danger"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#close"></use></svg></span>
+            <p class="stat-tile__label">Elutasítva</p>
+            <p class="stat-tile__number" data-stat="ELUTASITVA">–</p>
+          </li>
+        </ul>
+
+        <section class="card applications-panel" aria-label="Jelentkezések">
+          <div class="applications-panel__toolbar">
+            <div class="applications-panel__tabs" id="status-tabs" role="group" aria-label="Szűrés állapot szerint">
+              <button class="chip" type="button" data-status-tab="FUGGOBEN" aria-pressed="true">Függőben<span data-tab-count></span></button>
+              <button class="chip" type="button" data-status-tab="JOVAHAGYVA" aria-pressed="false">Jóváhagyva<span data-tab-count></span></button>
+              <button class="chip" type="button" data-status-tab="ELUTASITVA" aria-pressed="false">Elutasítva<span data-tab-count></span></button>
+            </div>
+
+            <label class="applications-panel__club">
+              <span class="applications-panel__club-label">Szakkör:</span>
+              <select id="club-filter">
+                <option value="ALL">mind</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Tömeges műveletek: csak kijelölés esetén látszik -->
+          <div class="bulk-bar" id="bulk-bar" hidden>
+            <p class="bulk-bar__count" id="bulk-count" aria-live="polite"></p>
+            <div class="bulk-bar__actions">
+              <button class="btn btn--small btn--success" id="bulk-approve" type="button">Kijelöltek jóváhagyása</button>
+              <button class="btn btn--small btn--danger" id="bulk-reject" type="button">Kijelöltek elutasítása</button>
+            </div>
+          </div>
+
+          <!-- Visszajelzés a műveletekről -->
+          <p class="feedback" id="applications-feedback" role="status" hidden></p>
+
+          <!-- Hiba az adatok betöltésekor -->
+          <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+            <span id="page-error-text"></span>
+            <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+          </div>
+
+          <p class="empty-state" id="applications-empty" hidden></p>
+
+          <table class="data-table application-table" id="application-table">
+            <thead>
+              <tr>
+                <th scope="col" class="application-table__select">
+                  <!-- Telefonon a felirat látszik (a fejléc többi része rejtett), számítógépen csak képernyőolvasónak szól -->
+                  <label class="select-all">
+                    <input type="checkbox" id="select-all">
+                    <span class="select-all__text">Összes látható kijelölése</span>
+                  </label>
+                </th>
+                <th scope="col" class="data-table__head">Diák</th>
+                <th scope="col" class="data-table__head">Szakkör</th>
+                <th scope="col" class="data-table__head">Jelentkezés</th>
+                <th scope="col" class="data-table__head">Állapot</th>
+                <th scope="col" class="data-table__head application-table__decision-head">Döntés</th>
+              </tr>
+            </thead>
+            <!-- A sorokat az application-views.js tölti fel -->
+            <tbody id="application-rows"></tbody>
+          </table>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablon: az application-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="application-row-template">
+    <tr class="data-table__row application-row">
+      <td class="application-row__select"><input type="checkbox" data-select></td>
+      <td class="application-row__student">
+        <div class="person">
+          <span class="person-avatar" data-avatar aria-hidden="true"></span>
+          <span class="person__text">
+            <strong class="person__name" data-name></strong>
+            <span class="person__email" data-email></span>
+          </span>
+        </div>
+      </td>
+      <td class="application-row__club" data-label="Szakkör" data-club></td>
+      <td class="application-row__ago" data-label="Jelentkezés" data-ago></td>
+      <td class="application-row__status"><span class="status-pill" data-status></span></td>
+      <td class="application-row__decision">
+        <div class="decision-buttons">
+          <button class="btn btn--small btn--success" type="button" data-approve>Jóváhagy</button>
+          <button class="btn btn--small btn--danger" type="button" data-reject>Elutasít</button>
+        </div>
+      </td>
+    </tr>
+  </template>
+
+  <script type="module" src="js/applications.js"></script>
+</body>
+</html>

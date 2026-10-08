@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Összesítő riport – Statisztikák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-stats.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <a class="stats-back" href="stats.html">← Vissza a statisztikákhoz</a>
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#download"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Összesítő riport</h1>
+            <p class="page-header__text">A legfontosabb számok egy helyen</p>
+          </div>
+          <button class="btn btn--small btn--action page-header__action" id="export-button" type="button" disabled>
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#download"></use></svg>
+            <span>Exportálás (CSV)</span>
+          </button>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+            <p class="stat-tile__label">Diákok száma</p>
+            <p class="stat-tile__number" data-stat="studentCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+            <p class="stat-tile__label">Szakkörök száma</p>
+            <p class="stat-tile__number" data-stat="clubCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+            <p class="stat-tile__label">Jelentkezések</p>
+            <p class="stat-tile__number" data-stat="applicationCount">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#star"></use></svg></span>
+            <p class="stat-tile__label">Átlagos értékelés</p>
+            <p class="stat-tile__number" data-stat="averageRating">–</p>
+          </li>
+        </ul>
+        <p class="stats-note">Az exportált CSV szakkörönként egy sort tartalmaz (magyar Excelben közvetlenül megnyitható).</p>
+
+        <div class="stats-grid">
+
+          <section class="card panel panel--col-6" id="summary-panel" aria-labelledby="summary-panel-title">
+            <h2 class="panel__title" id="summary-panel-title">Összesítő mutatók</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Összesítő mutatók" hidden>
+              <table class="stat-table">
+                <thead><tr><th scope="col">Terület</th><th scope="col">Mutató</th><th scope="col">Érték</th></tr></thead>
+                <tbody id="summary-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Nincs megjeleníthető adat.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--col-6" id="clubs-panel" aria-labelledby="clubs-panel-title">
+            <h2 class="panel__title" id="clubs-panel-title">Szakkörönként</h2>
+            <div class="stat-table-wrap" data-panel-content tabindex="0" role="region" aria-label="Szakkörönkénti összesítés" hidden>
+              <table class="stat-table">
+                <thead><tr><th scope="col">Szakkör</th><th scope="col">Kategória</th><th scope="col">Helyek</th><th scope="col">Telítettség</th><th scope="col">Értékelés</th></tr></thead>
+                <tbody id="club-rows"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A szakkörök nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a kirajzoló modulok másolják, és textContent-tel töltik fel (nincs innerHTML) -->
+
+
+  <script type="module" src="js/stats-report.js"></script>
+</body>
+</html>

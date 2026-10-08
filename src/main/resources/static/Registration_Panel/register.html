@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regisztráció – EduSphere</title>
+  <meta name="description" content="Hozz létre egy új EduSphere fiókot, és csatlakozz az iskolai közösséghez!">
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/auth.css">
+
+  <!-- Nem modul és nincs defer: a mentett téma már az első megjelenítés előtt érvényesül (nincs villanás) -->
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="auth-page">
+
+  <!-- Világos/sötét mód kapcsoló (működését a Shared/js/theme.js adja) -->
+  <div class="theme-toggle" role="group" aria-label="Megjelenítési mód">
+    <button class="theme-toggle__button" type="button" data-theme="light" aria-label="Világos mód" aria-pressed="true">
+      <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#sun"></use></svg>
+    </button>
+    <button class="theme-toggle__button" type="button" data-theme="dark" aria-label="Sötét mód" aria-pressed="false">
+      <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#moon"></use></svg>
+    </button>
+  </div>
+
+  <!-- ===== Bal oldal: márkapanel (telefonon csak a fejléc látszik) ===== -->
+  <header class="auth-brand">
+    <div class="brand-logo">
+      <img class="brand-logo__image" src="../Shared/assets/img/logo.svg" alt="">
+      <p class="brand-logo__name">Edu<span>Sphere</span></p>
+      <p class="brand-slogan"><span>Tanulj</span> <span>Csatlakozz</span> <span>Fejlődj</span></p>
+    </div>
+
+    <p class="brand-tagline">Iskolai szakkör- és sportmenedzsment rendszer</p>
+    <p class="brand-description">Fedezd fel a lehetőségeket, fejleszd a képességeidet és légy része az iskolai közösségnek!</p>
+
+    <!-- Az iskolai tevékenységi körök felsorolása (csak asztali nézetben) -->
+    <ul class="feature-list">
+      <li class="feature-list__item">
+        <span class="feature-list__icon-wrap"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+        Szakkörök
+      </li>
+      <li class="feature-list__item">
+        <span class="feature-list__icon-wrap"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#sport"></use></svg></span>
+        Sportok
+      </li>
+      <li class="feature-list__item">
+        <span class="feature-list__icon-wrap"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#trophy"></use></svg></span>
+        Versenyek
+      </li>
+      <li class="feature-list__item">
+        <span class="feature-list__icon-wrap"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+        Közösség
+      </li>
+    </ul>
+
+    <!-- Dekoratív illusztrációk: üres alt, hogy a képernyőolvasó kihagyja őket -->
+    <img class="brand-plane" src="assets/img/paper-plane.svg" alt="">
+    <img class="brand-illustration" src="assets/img/school-illustration.svg" alt="">
+  </header>
+
+  <!-- ===== Jobb oldal: regisztrációs űrlap ===== -->
+  <main class="auth-main">
+    <section class="auth-card">
+      <h1 class="auth-card__title">Regisztráció</h1>
+      <p class="auth-card__subtitle">Hozz létre egy új fiókot és csatlakozz az EduSphere közösséghez!</p>
+
+      <!-- novalidate: a böngésző saját buborékai helyett a saját (magyar, egységes) hibaüzeneteinket használjuk -->
+      <form id="register-form" class="auth-form" novalidate>
+
+        <!-- Űrlap-szintű hiba (pl. nincs kapcsolat a szerverrel); a JS tölti ki -->
+        <p id="register-error" class="form-alert" role="alert" hidden></p>
+
+        <!-- Felhasználónév -->
+        <div class="form-field">
+          <label class="visually-hidden" for="username">Felhasználónév</label>
+          <div class="input-box">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user"></use></svg>
+            <input id="username" name="username" type="text" placeholder="Felhasználónév"
+                   autocomplete="username" maxlength="50" required
+                   aria-describedby="username-message">
+          </div>
+          <p id="username-message" class="field-message">
+            <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+            <span class="field-message__text">Válassz egy egyedi felhasználónevet</span>
+          </p>
+        </div>
+
+        <!-- E-mail cím -->
+        <div class="form-field">
+          <label class="visually-hidden" for="email">E-mail cím</label>
+          <div class="input-box">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#mail"></use></svg>
+            <input id="email" name="email" type="email" placeholder="E-mail cím"
+                   autocomplete="email" maxlength="255" required
+                   aria-describedby="email-message">
+          </div>
+          <p id="email-message" class="field-message">
+            <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+            <span class="field-message__text">Érvényes e-mail címet adj meg</span>
+          </p>
+        </div>
+
+        <!-- Jelszó (a szem gomb megmutatja/elrejti) -->
+        <div class="form-field">
+          <label class="visually-hidden" for="password">Jelszó</label>
+          <div class="input-box">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#lock"></use></svg>
+            <input id="password" name="password" type="password" placeholder="Jelszó"
+                   autocomplete="new-password" required
+                   aria-describedby="password-message">
+            <button id="password-toggle" class="input-box__toggle" type="button"
+                    aria-label="Jelszó megjelenítése" aria-pressed="false">
+              <!-- Két ikon van, a CSS az aria-pressed értéke alapján mutatja a megfelelőt -->
+              <svg class="icon toggle-icon--password-hidden" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#eye-off"></use></svg>
+              <svg class="icon toggle-icon--password-visible" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#eye"></use></svg>
+            </button>
+          </div>
+          <p id="password-message" class="field-message">
+            <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+            <span class="field-message__text">Legalább 8 karakter hosszú legyen</span>
+          </p>
+        </div>
+
+        <button id="register-submit" class="btn btn--primary" type="submit"
+                data-loading-text="Regisztráció folyamatban…">
+          <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user-plus"></use></svg>
+          <span class="btn__label">Regisztráció</span>
+        </button>
+      </form>
+
+      <p class="divider">vagy</p>
+      <p class="auth-switch">Van már fiókod?</p>
+      <a class="btn btn--outline" href="../Login_Panel/login.html">
+        <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#login"></use></svg>
+        Bejelentkezés
+      </a>
+
+      <p class="secure-note">
+        <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#shield-check"></use></svg>
+        Biztonságos és titkosított kapcsolat
+      </p>
+    </section>
+  </main>
+
+  <!-- type="module": a js fájlok import/export-tal tölthetik egymást, és automatikusan "defer"-ek -->
+  <script type="module" src="js/register.js"></script>
+</body>
+</html>

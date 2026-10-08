@@ -1,0 +1,532 @@
+/* ==========================================================================
+   club-detail.css – a Szakkör részletei oldal kinézete.
+   Mobile-first: az alap a telefonos nézet, 900px felett a számítógépes bővítés.
+   ========================================================================== */
+
+.detail,
+.detail__content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* --- Morzsamenü --- */
+.breadcrumb {
+  display: flex;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.breadcrumb__link {
+  font-weight: 600;
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+/* --- Fejléc (hős) --- */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 190px;
+  padding: 16px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--club-gradient);
+  border-radius: 18px;
+}
+
+.hero__watermark {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  width: 120px;
+  height: 120px;
+  stroke: rgb(255 255 255 / 25%);
+  stroke-width: 0.7;
+}
+
+.hero__text {
+  position: relative;
+}
+
+.hero__tag {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #fff;
+  border-radius: 999px;
+}
+
+.hero__title {
+  margin-top: 6px;
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  color: #e2ebff;
+  list-style: none;
+}
+
+.hero__meta li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero__meta .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Telefonon a jelentkezés gomb az adatok kártyájában van, a fejlécben nem */
+.hero__apply {
+  display: none;
+}
+
+/* --- Oszlopok: telefonon a kártyák az order szerinti sorrendben követik egymást --- */
+.detail__columns {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail__main,
+.detail__side {
+  display: contents;
+}
+
+/* A kártyák telefonos sorrendje: leírás, adatok, alkalmak, értékelések, feltételek */
+.detail__main > :nth-child(1) { order: 1; }
+.detail__side > :nth-child(1) { order: 2; }
+.detail__main > :nth-child(2) { order: 3; }
+.detail__main > :nth-child(3) { order: 4; }
+.detail__side > :nth-child(2) { order: 5; }
+
+/* --- Kártyák --- */
+.panel {
+  padding: 16px;
+}
+
+.panel__title {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.panel__text {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--color-chip-text);
+}
+
+.panel__empty {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  padding: 10px 8px;
+  text-align: center;
+  background: var(--color-muted-surface);
+  border-radius: 12px;
+}
+
+.fact__label {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+}
+
+.fact__value {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* --- Adatok kártya --- */
+.teacher {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.teacher__name {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.teacher__role {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.capacity {
+  margin-top: 16px;
+}
+
+.capacity__label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+}
+
+.capacity__label span {
+  color: var(--color-text-muted);
+}
+
+.capacity__bar {
+  height: 8px;
+  background: var(--color-divider);
+  border-radius: 999px;
+}
+
+.capacity__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary-start), var(--color-primary-end));
+  border-radius: 999px;
+}
+
+.capacity__hint {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-status-warning-text);
+}
+
+.info-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 0;
+  font-size: 0.8125rem;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.info-row dt {
+  color: var(--color-text-muted);
+}
+
+.info-row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.panel__apply {
+  height: 46px;
+  margin-top: 18px;
+  font-size: 0.9375rem;
+}
+
+.panel__message {
+  height: 44px;
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  color: var(--color-chip-text);
+  list-style: none;
+}
+
+.conditions li {
+  display: flex;
+  gap: 8px;
+}
+
+.conditions li::before {
+  content: "✓";
+  font-weight: 700;
+  color: var(--color-status-success-text);
+}
+
+/* --- Következő alkalmak --- */
+.session-list,
+.review-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--color-divider);
+}
+
+.session:first-child {
+  border-top: none;
+}
+
+.session__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--color-accent-text);
+  background: var(--color-soft-accent-bg);
+  border-radius: 12px;
+}
+
+.session__date strong {
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.session__topic {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.session__time {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* --- Értékelések --- */
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.review {
+  display: flex;
+  gap: 10px;
+}
+
+.review__avatar {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  font-size: 0.875rem;
+}
+
+.review__head {
+  font-size: 0.8125rem;
+}
+
+.review__meta {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.review__text {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-chip-text);
+}
+
+/* ===== Számítógépes nézet ===== */
+@media (min-width: 900px) {
+  .detail,
+  .detail__content {
+    gap: 16px;
+  }
+
+  .hero {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 24px;
+    min-height: 180px;
+    padding: 26px 30px;
+  }
+
+  .hero__watermark {
+    top: -6px;
+    right: 30px;
+    width: 180px;
+    height: 180px;
+  }
+
+  .hero__text {
+    flex-grow: 1;
+  }
+
+  .hero__tag {
+    padding: 4px 12px;
+    font-size: 0.75rem;
+  }
+
+  .hero__title {
+    margin: 10px 0 6px;
+    font-size: 2.125rem;
+    letter-spacing: -0.6px;
+  }
+
+  .hero__meta {
+    gap: 6px 22px;
+    font-size: 0.875rem;
+  }
+
+  .hero__meta .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hero__apply {
+    position: relative;
+    display: flex;
+    width: auto;
+    height: 46px;
+    padding: 0 26px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #fff;
+    border-radius: 12px;
+  }
+
+  .hero__apply:disabled {
+    cursor: not-allowed;
+    opacity: 0.75;
+  }
+
+  /* Két oszlop: a kártyák a forrás szerinti sorrendben, nem az order szerint */
+  .detail__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .detail__main,
+  .detail__side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .detail__main > *,
+  .detail__side > * {
+    order: 0;
+  }
+
+  .panel {
+    padding: 20px 22px;
+  }
+
+  .panel--info,
+  .detail__side .panel {
+    padding: 20px;
+  }
+
+  .section-title {
+    font-size: 1.0625rem;
+  }
+
+  .panel__title {
+    font-size: 1rem;
+  }
+
+  .panel__text {
+    margin-top: 8px;
+    font-size: 0.875rem;
+  }
+
+  .facts {
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .fact {
+    padding: 12px 14px;
+    text-align: left;
+  }
+
+  .fact__label {
+    font-size: 0.75rem;
+  }
+
+  .fact__value {
+    font-size: 0.9375rem;
+  }
+
+  .session {
+    gap: 14px;
+    padding: 10px 0;
+  }
+
+  .session__date {
+    width: 48px;
+    height: 48px;
+  }
+
+  .session__date strong {
+    font-size: 1rem;
+  }
+
+  .session__topic {
+    font-size: 0.875rem;
+  }
+
+  .review__avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .review__head {
+    font-size: 0.875rem;
+  }
+
+  .review__text {
+    font-size: 0.8125rem;
+  }
+}

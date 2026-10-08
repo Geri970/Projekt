@@ -1,13 +1,12 @@
 package hu.csongor.demo.controller;
 
-import hu.csongor.demo.dto.RegisterRequest;
-import hu.csongor.demo.entity.User;
-import hu.csongor.demo.repository.UserRepository;
+import hu.csongor.demo.dto.request.LoginRequest;
+import hu.csongor.demo.dto.request.RegisterRequest;
+import hu.csongor.demo.dto.response.AuthResponse;
 import hu.csongor.demo.service.AuthService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -22,17 +21,23 @@ public class AuthController {
         this.authService = authService;
     }
 
+    // Siker: 201 Created és a létrehozott felhasználó adatai
+    // Hiba: 400 (hibás adat) vagy 409 (foglalt név / e-mail), JSON-nal: { field, message }
     @PostMapping("/register")
-    public String register(
+    public ResponseEntity<AuthResponse> register(
             @RequestBody RegisterRequest request) {
 
-        return authService.register(request);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(authService.register(request));
     }
 
+    // Siker: 200 OK és a felhasználó adatai
+    // Hiba: 401 (hibás név vagy jelszó) vagy 403 (letiltott fiók), JSON-nal: { field, message }
     @PostMapping("/login")
-    public String login(
-            @RequestBody User user) {
+    public AuthResponse login(
+            @RequestBody LoginRequest request) {
 
-        return authService.login(user);
+        return authService.login(request);
     }
 }

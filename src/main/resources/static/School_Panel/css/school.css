@@ -1,0 +1,340 @@
+/* ==========================================================================
+   school.css – az Iskola létrehozása és a Csatlakozás iskolához oldal kinézete (a Figma-terv szerint).
+   Mobile-first: az alap a telefonos nézet (egy oszlop), 600px felett kétoszlopos mezők, 900px felett oldalsáv.
+   ========================================================================== */
+
+.school-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A hidden attribútum az itteni display szabályoknál is érvényesüljön */
+.school-page [hidden] { display: none !important; }
+
+/* ===== Közös: állapotkártya (csatlakozás és alapítás) ===== */
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 720px;
+  margin: 24px auto 0;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.state-card--left {
+  align-items: flex-start;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+
+.state-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  color: #fff;
+  border-radius: 18px;
+}
+
+.state-tile .icon { width: 36px; height: 36px; stroke-width: 2.4; }
+.state-tile--warning { background: #d97706; }
+.state-tile--danger { background: #d6334f; }
+.state-tile--success { background: #16803c; }
+
+.state-card__title { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.3px; overflow-wrap: anywhere; }
+.state-card__title:focus { outline: none; }
+.state-card__text { max-width: 60ch; font-size: 0.9375rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.state-card__id { font-size: 0.75rem; color: var(--color-text-secondary); }
+.state-card__id strong { color: var(--color-text); }
+.state-card__invite { font-size: 0.8125rem; color: var(--color-text-secondary); }
+.state-card__invite a { font-weight: 700; color: var(--color-link); }
+
+.state-card__reason {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 0.875rem;
+  color: var(--color-status-danger-text);
+  background: var(--color-status-danger-bg);
+  border: 1px solid var(--color-error-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.state-card__reason-label { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
+
+/* Gombok: telefonon egymás alatt, szélesebb nézetben egymás mellett */
+.state-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.state-action {
+  height: 46px;
+  padding: 0 22px;
+  font-size: 0.9375rem;
+}
+
+.state-action--primary { color: #fff; background: linear-gradient(90deg, var(--color-primary-start), var(--color-primary-end)); }
+.state-action--success { color: #fff; background: #16803c; }
+.state-action--outline { color: var(--color-accent-text); background: var(--color-surface); border-color: var(--color-accent); }
+.state-action--danger { color: var(--color-status-danger-text); background: var(--color-surface); border-color: var(--color-status-danger-text); }
+.state-action:disabled { cursor: not-allowed; opacity: 0.55; }
+
+/* ===== Csatlakozás iskolához ===== */
+.school-heading__title { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.3px; }
+.school-heading__text { margin-top: 2px; font-size: 0.875rem; color: var(--color-text-secondary); }
+
+.school-toolbar { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.school-toolbar__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.school-search { flex: 1; background: var(--color-surface); }
+.school-search .icon { flex-shrink: 0; width: 18px; height: 18px; }
+.school-search input { flex: 1; min-width: 0; font: inherit; color: var(--color-text); background: transparent; border: none; outline: none; }
+
+.school-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.school-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+  padding: 14px 16px;
+}
+
+.school-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  color: #fff;
+  border-radius: 14px;
+}
+
+.school-tile .icon { width: 26px; height: 26px; }
+.school-tile--0 { background: #3654f0; }
+.school-tile--1 { background: #15803d; }
+.school-tile--2 { background: #c2410c; }
+.school-tile--3 { background: #6d28d9; }
+.school-tile--4 { background: #0e7490; }
+.school-tile--5 { background: #92400e; }
+
+.school-card__name { font-size: 0.9375rem; font-weight: 800; overflow-wrap: anywhere; }
+.school-card__city { font-size: 0.8125rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.school-card__meta { font-size: 0.75rem; color: var(--color-text-muted); }
+.school-card__button { grid-column: 1 / -1; justify-self: stretch; height: 40px; }
+
+.school-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  background: var(--color-soft-accent-bg);
+  box-shadow: none;
+}
+
+.school-banner__title { font-size: 0.9375rem; font-weight: 800; color: var(--color-accent-text); }
+.school-banner__text { font-size: 0.8125rem; color: var(--color-text-secondary); }
+.school-banner__button { width: auto; height: 42px; padding: 0 20px; font-size: 0.875rem; }
+
+/* ===== Iskola létrehozása: elrendezés ===== */
+.school-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.school-info { display: flex; flex-direction: column; gap: 12px; }
+
+.school-notice { padding: 16px; font-size: 0.875rem; font-weight: 600; }
+.school-notice:focus { outline: 2px solid var(--color-action); }
+
+/* --- Oldalsáv-kártyák --- */
+.side-card { padding: 16px; }
+.side-card--privacy { background: var(--color-soft-accent-bg); border-radius: 16px; }
+.side-card__title { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 1rem; font-weight: 800; }
+.side-card__title--accent { font-size: 0.875rem; color: var(--color-accent-text); }
+.side-card__title .icon { width: 18px; height: 18px; }
+.side-card__text { font-size: 0.8125rem; color: var(--color-text-secondary); }
+
+.steps { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.steps__item { display: flex; gap: 10px; }
+.steps__number { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; font-size: 0.8125rem; font-weight: 800; color: #fff; border-radius: 50%; }
+.steps__number--blue { background: #3654f0; }
+.steps__number--orange { background: #c2410c; }
+.steps__number--green { background: #15803d; }
+.steps__title { font-size: 0.875rem; font-weight: 700; }
+.steps__text { font-size: 0.75rem; color: var(--color-text-secondary); }
+
+/* --- Űrlap-szekciók --- */
+.school-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+#form-sections { display: flex; flex-direction: column; gap: 14px; }
+
+.form-section { padding: 16px; }
+
+.form-section__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.form-section__number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--color-accent-text);
+  background: var(--color-soft-accent-bg);
+  border-radius: 8px;
+}
+
+.field-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.field-required { color: var(--color-error); }
+.field-message--empty { display: none; }
+.form-field.is-invalid .field-message--empty { display: flex; }
+
+.school-form select { appearance: auto; }
+
+/* --- Igazoló dokumentum --- */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  background: var(--color-muted-surface);
+  border: 2px dashed var(--color-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.dropzone:focus-within,
+.dropzone.is-dragover { border-color: var(--color-focus); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+
+.dropzone__icon { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--color-accent-text); background: var(--color-soft-accent-bg); border-radius: 12px; }
+.dropzone__icon .icon { width: 22px; height: 22px; }
+.dropzone__body { display: flex; flex-direction: column; gap: 2px; }
+.dropzone__title { font-size: 0.9375rem; font-weight: 700; }
+.dropzone__text { font-size: 0.75rem; color: var(--color-text-secondary); }
+.dropzone__button { pointer-events: none; }
+
+.dropzone__file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.form-field.is-invalid .dropzone { border-color: var(--color-error-border); background: var(--color-error-bg); }
+
+/* --- Nyilatkozatok --- */
+.form-section--consents { display: flex; flex-direction: column; gap: 12px; }
+.consent { display: flex; align-items: flex-start; gap: 10px; font-size: 0.875rem; cursor: pointer; }
+.consent input { flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--color-action); }
+.consent a { font-weight: 700; color: var(--color-link); }
+.form-field.is-invalid .consent input { outline: 2px solid var(--color-error-border); outline-offset: 1px; }
+
+.school-form__actions { display: flex; flex-direction: column-reverse; gap: 10px; margin-top: 4px; }
+
+/* ===== Állapotképernyő: idővonal és a beküldött adatok ===== */
+.school-status-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.school-status-main > .card { padding: 20px; }
+
+.timeline { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.timeline__step { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
+.timeline__step:last-child { padding-bottom: 0; }
+
+/* A pontokat összekötő vonal */
+.timeline__step:not(:last-child)::before {
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  left: 13px;
+  width: 2px;
+  content: "";
+  background: var(--color-divider);
+}
+
+.timeline__dot { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; color: #fff; background: var(--color-chip-bg); border-radius: 50%; }
+.timeline__dot .icon { width: 16px; height: 16px; stroke-width: 3; }
+.timeline__dot--done { background: #16803c; }
+.timeline__dot--active { background: #d97706; }
+.timeline__dot--rejected { background: #d6334f; }
+.timeline__title { font-size: 0.9375rem; font-weight: 700; }
+.timeline__text { font-size: 0.75rem; color: var(--color-text-secondary); }
+
+.data-list { margin: 0; }
+.data-list__row { padding: 10px 0; border-bottom: 1px solid var(--color-divider); }
+.data-list__row:first-child { padding-top: 0; }
+.data-list__row:last-child { border-bottom: none; padding-bottom: 0; }
+.data-list dt { font-size: 0.6875rem; font-weight: 700; color: var(--color-text-secondary); }
+.data-list dd { margin: 0; font-size: 0.875rem; font-weight: 700; overflow-wrap: anywhere; }
+
+/* ===== Szélesebb nézetek ===== */
+@media (min-width: 600px) {
+  .school-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .school-card { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .school-card__button { grid-column: auto; justify-self: end; }
+  .school-toolbar { flex-direction: row; align-items: center; }
+  .school-banner { flex-direction: row; align-items: center; justify-content: space-between; }
+  .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-field--wide { grid-column: 1 / -1; }
+  .state-actions { flex-direction: row; justify-content: center; }
+  .state-card--left + * { margin-top: 0; }
+  .school-status-main .state-actions { justify-content: flex-start; }
+  .school-form__actions { flex-direction: row; justify-content: flex-end; }
+  .dropzone { flex-direction: row; align-items: center; }
+  .dropzone__body { flex: 1; }
+}
+
+@media (min-width: 900px) {
+  .school-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas:
+      "form steps"
+      "form info";
+    grid-template-rows: auto 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .school-layout > .side-card--steps { grid-area: steps; }
+  .school-layout > .school-form { grid-area: form; }
+  .school-layout > .school-info { grid-area: info; }
+
+  .school-layout--status { grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: none; grid-template-rows: auto; }
+  .school-layout--status > * { grid-area: auto; }
+
+  .form-section { padding: 22px; }
+  .state-card { padding: 36px 32px; }
+  .state-card--left { padding: 24px; }
+}

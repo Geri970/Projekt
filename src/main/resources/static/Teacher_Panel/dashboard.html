@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/charts.css">
+  <link rel="stylesheet" href="css/teacher-dashboard.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="teacher-page" id="teacher-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#grid"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Dashboard</h1>
+            <p class="page-header__text">Áttekintés és gyors műveletek</p>
+          </div>
+        </header>
+
+        <!-- Hiba, ha egyik adat sem töltődött be -->
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+            <p class="stat-tile__label">Szakkörök</p>
+            <p class="stat-tile__number" data-stat="clubs">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#sport"></use></svg></span>
+            <p class="stat-tile__label">Sportkörök</p>
+            <p class="stat-tile__number" data-stat="sports">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+            <p class="stat-tile__label">Diákok</p>
+            <p class="stat-tile__number" data-stat="students">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+            <p class="stat-tile__label">Aktív jelentkezések</p>
+            <p class="stat-tile__number" data-stat="activeApplications">–</p>
+          </li>
+        </ul>
+
+        <div class="dashboard-grid">
+
+          <!-- Legnépszerűbb szakkörök -->
+          <section class="card panel panel--popular" id="popular-panel" aria-labelledby="popular-title">
+            <h2 class="panel__title" id="popular-title">Legnépszerűbb szakkörök</h2>
+            <ol class="popular-list" data-panel-content hidden></ol>
+            <p class="empty-state" data-panel-empty hidden>Még nincs szakköröd.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A szakkörök nem töltődtek be.</p>
+          </section>
+
+          <!-- Friss jelentkezések -->
+          <section class="card panel panel--recent" id="recent-panel" aria-labelledby="recent-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="recent-title">Friss jelentkezések</h2>
+              <a class="panel__link" data-page-link="teacherApplications">Összes →</a>
+            </div>
+            <ul class="recent-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nem érkezett jelentkezés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A jelentkezések nem töltődtek be.</p>
+          </section>
+
+          <!-- Gyors műveletek (nem függ adattól, mindig látszik) -->
+          <section class="card panel panel--quick" aria-labelledby="quick-title">
+            <h2 class="panel__title" id="quick-title">Gyors műveletek</h2>
+            <ul class="quick-list">
+              <li><a class="quick-action quick-action--blue" data-page-link="teacherClubForm">
+                <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#plus"></use></svg>Új szakkör létrehozása</a></li>
+              <li><a class="quick-action quick-action--green" data-page-link="teacherApplications">
+                <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#check"></use></svg>Jelentkezések kezelése</a></li>
+              <li><a class="quick-action quick-action--orange" data-page-link="teacherNotices">
+                <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#megaphone"></use></svg>Hirdetmény közzététele</a></li>
+              <li><a class="quick-action quick-action--violet" data-page-link="teacherMessages">
+                <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#message"></use></svg>Üzenet írása</a></li>
+            </ul>
+          </section>
+
+          <!-- Új felhasználók -->
+          <section class="card panel panel--users" id="users-panel" aria-labelledby="users-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="users-title">Új felhasználók</h2>
+              <a class="panel__link" data-page-link="teacherUsers">Összes →</a>
+            </div>
+            <ul class="recent-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs felhasználó.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A felhasználók nem töltődtek be.</p>
+          </section>
+
+          <!-- Hirdetmények -->
+          <section class="card panel panel--notices" id="notices-panel" aria-labelledby="notices-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="notices-title">Legutóbbi hirdetmények</h2>
+              <a class="panel__link" data-page-link="teacherNotices">Összes →</a>
+            </div>
+            <ul class="notice-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs hirdetmény.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A hirdetmények nem töltődtek be.</p>
+          </section>
+
+          <!-- Szakkörök megoszlása -->
+          <section class="card panel panel--share" id="share-panel" aria-labelledby="share-title">
+            <h2 class="panel__title" id="share-title">Jelentkezések megoszlása</h2>
+            <div class="share" data-panel-content hidden>
+              <div class="share__donut" id="share-donut" role="img" aria-label="Kördiagram a jelentkezések megoszlásáról"></div>
+              <ul class="share__legend" id="share-legend"></ul>
+            </div>
+            <p class="empty-state" data-panel-empty hidden>Még nincs jelentkezés.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>Az adatok nem töltődtek be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <!-- Sablonok: a dashboard-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="popular-item-template">
+    <li class="popular-item">
+      <span class="popular-item__rank" data-rank></span>
+      <span class="popular-item__name" data-name></span>
+      <span class="popular-item__count" data-count></span>
+      <progress class="chart-bar popular-item__bar" data-bar max="1" value="0"></progress>
+    </li>
+  </template>
+
+  <template id="recent-item-template">
+    <li class="person-item">
+      <span class="person-avatar" data-avatar aria-hidden="true"></span>
+      <div class="person-item__text">
+        <strong class="person__name" data-name></strong>
+        <span class="person-item__sub" data-club></span>
+      </div>
+      <div class="person-item__side">
+        <span class="status-pill" data-status></span>
+        <span class="person-item__sub" data-ago></span>
+      </div>
+    </li>
+  </template>
+
+  <template id="user-item-template">
+    <li class="person-item">
+      <span class="person-avatar" data-avatar aria-hidden="true"></span>
+      <div class="person-item__text">
+        <strong class="person__name" data-name></strong>
+        <span class="person-item__sub" data-email></span>
+      </div>
+      <div class="person-item__side">
+        <span class="status-pill" data-role></span>
+        <span class="status-pill" data-state></span>
+      </div>
+    </li>
+  </template>
+
+  <template id="notice-item-template">
+    <li class="notice-item">
+      <div class="notice-item__head">
+        <strong class="notice-item__title" data-title></strong>
+        <span class="person-item__sub" data-date></span>
+      </div>
+      <p class="notice-item__content" data-content></p>
+    </li>
+  </template>
+
+  <template id="share-item-template">
+    <li class="share__item">
+      <span class="share__dot" aria-hidden="true"></span>
+      <span class="share__name" data-name></span>
+      <span class="share__percent" data-percent></span>
+    </li>
+  </template>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>
