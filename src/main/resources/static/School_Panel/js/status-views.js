@@ -94,7 +94,7 @@ function buildActions(request, homeUrl) {
   if (request.statusz === 'APPROVED') {
     return [
       { label: 'Belépés a tanári felületre', kind: 'success', href: homeUrl },
-      { label: 'Tanár hozzáadása', kind: 'outline', page: 'teacherAddTeacher' },
+      { label: 'Tanár hozzáadása', kind: 'outline', page: 'teacherUsers' },
     ];
   }
   if (request.statusz === 'REJECTED') {

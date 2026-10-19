@@ -71,6 +71,21 @@ export function withdrawSchoolRequest({ schoolId, founderId }) {
   return USE_FAKE_BACKEND ? fakeWithdrawSchoolRequest(schoolId) : deleteRequest(`/school/request/${schoolId}?founderId=${founderId}`);
 }
 
+// A meghívó nyilvános adatai (a fogadó oldalhoz; belépés nélkül is kérhető).
+// TODO-BACKEND: GET /api/invite/{code}  (v25, új)
+//   Siker: 200 OK + { "schoolId", "schoolName", "varos", "tanarokSzama", "diakokSzama", "invitedBy": "Tóth István", "expiresAt" }
+//   Hiba:  404 (érvénytelen, visszavont vagy lejárt meghívó)
+export function getInvitePreview(code) {
+  return USE_FAKE_BACKEND ? fakeGetInvitePreview(code) : getJson(`/invite/${encodeURIComponent(code)}`);
+}
+
+// Csatlakozás a meghívóval: azonnal aktív tag.
+// TODO-BACKEND: POST /api/invite/{code}/accept  (v25, új)  Kérés: { "userId": 4 }  Siker: 204 No Content
+//   Hiba: 403 (nem diák), 404, 409 (már tag / függő kérelme van / függő iskola-kérelme van)
+export function acceptInvite({ code, userId }) {
+  return USE_FAKE_BACKEND ? fakeDelay(400).then(() => ({})) : postJson(`/invite/${encodeURIComponent(code)}/accept`, { userId });
+}
+
 // --- Fake adatok (csak USE_FAKE_BACKEND = true esetén) ---
 // TODO-BACKEND: a fake blokkokkal együtt törölhető.
 
@@ -144,4 +159,15 @@ async function fakeWithdrawSchoolRequest(schoolId) {
   await fakeDelay(250);
   fakeFounded = fakeFounded.filter(({ id }) => id !== schoolId);
   return {};
+}
+
+async function fakeGetInvitePreview(code) {
+  await fakeDelay(300);
+  if (!code.startsWith('DEMO')) {
+    throw new ApiError('A meghívó érvénytelen vagy lejárt.', { status: 404 });
+  }
+  return {
+    schoolId: 1, schoolName: 'Kossuth Lajos Gimnázium', varos: 'Debrecen', tanarokSzama: 12, diakokSzama: 340,
+    invitedBy: 'Tóth István', expiresAt: new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString().slice(0, 19),
+  };
 }

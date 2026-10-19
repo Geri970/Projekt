@@ -31,15 +31,18 @@ public class MembershipService {
     private final SchoolMemberRepository memberRepository;
     private final SchoolRepository schoolRepository;
     private final UserRepository userRepository;
+    private final SchoolAccess access;
 
     public MembershipService(
             SchoolMemberRepository memberRepository,
             SchoolRepository schoolRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            SchoolAccess access) {
 
         this.memberRepository = memberRepository;
         this.schoolRepository = schoolRepository;
         this.userRepository = userRepository;
+        this.access = access;
     }
 
     // --- Diák ---
@@ -47,12 +50,12 @@ public class MembershipService {
     // Hibák: 403 (nem diák), 404 (nincs ilyen felhasználó / iskola), 400 (az iskola nincs jóváhagyva), 409 (már tag / van függő kérelme)
     public MembershipResponse requestToJoin(MembershipRequest request) {
 
-        User user = findActiveUser(request.userId());
+        User user = access.findActiveUser(request.userId());
         if (!Role.STUDENT.equals(user.getRole())) {
             throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak diák kérhet csatlakozást iskolához!");
         }
 
-        School school = findActiveSchool(request.schoolId());
+        School school = access.findActiveSchool(request.schoolId());
         if (!SchoolStatus.isApproved(school.getStatusz())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "schoolId", "Az iskola nincs jóváhagyva!");
         }
@@ -85,7 +88,7 @@ public class MembershipService {
     // A felhasználó összes iskolai kapcsolata (a legújabb elöl)
     public List<MembershipResponse> getUserMemberships(Integer userId) {
 
-        findActiveUser(userId);
+        access.findActiveUser(userId);
         return toResponses(memberRepository.findByUserIdOrderByRequestedAtDesc(userId));
     }
 
@@ -102,12 +105,40 @@ public class MembershipService {
         memberRepository.delete(member);
     }
 
+    // Kilépés az iskolából (a saját aktív tagság megszüntetése). A tag visszaváltozik "iskola nélküli" diákká,
+    // és bármikor csatlakozhat másik iskolához. A tanár szakkörei az utódjáig tanár nélkül maradnak.
+    // Hibák: 403 (az alapító nem léphet ki), 404 (nincs aktív tagság)
+    @Transactional
+    public void leave(Integer userId) {
+
+        User user = access.findActiveUser(userId);
+        SchoolMember member = memberRepository
+                .findByUserIdOrderByRequestedAtDesc(userId)
+                .stream()
+                .filter(found -> MembershipStatus.ACTIVE.equals(found.getStatus()))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nem vagy tagja egy iskolának sem!"));
+
+        if (Boolean.TRUE.equals(member.getFounder())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null,
+                    "Az alapító nem léphet ki az iskolából, az alapítói rangot csak az admin vonhatja meg!");
+        }
+
+        user.setSchoolId(null);
+        if (Role.TEACHER.equals(user.getRole())) {
+            user.setRole(Role.STUDENT);
+        }
+        user.setUpdatedAt(LocalDateTime.now().withNano(0));
+        userRepository.save(user);
+        memberRepository.delete(member);
+    }
+
     // --- Az iskola tanárai ---
 
     // Az iskola függő kérelmei. Hibák: 403 (nem az iskola tanára), 404
     public List<MembershipResponse> getPendingRequests(Integer schoolId, Integer actorId) {
 
-        requireSchoolTeacher(actorId, schoolId);
+        access.requireSchoolTeacher(actorId, schoolId);
         return toResponses(memberRepository
                 .findBySchoolIdAndStatusOrderByRequestedAtAsc(schoolId, MembershipStatus.PENDING));
     }
@@ -117,14 +148,14 @@ public class MembershipService {
     public MembershipResponse decide(Integer membershipId, Integer actorId, boolean approve) {
 
         SchoolMember member = findMember(membershipId);
-        requireSchoolTeacher(actorId, member.getSchoolId());
+        access.requireSchoolTeacher(actorId, member.getSchoolId());
         if (!MembershipStatus.PENDING.equals(member.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, null, "Ez a kérelem már el van bírálva!");
         }
 
         LocalDateTime now = LocalDateTime.now().withNano(0);
         if (approve) {
-            User student = findActiveUser(member.getUserId());
+            User student = access.findActiveUser(member.getUserId());
             if (memberRepository.existsByUserIdAndStatus(student.getId(), MembershipStatus.ACTIVE)) {
                 throw new ApiException(HttpStatus.CONFLICT, null, "A diák közben másik iskola tagja lett!");
             }
@@ -142,45 +173,11 @@ public class MembershipService {
 
     // --- Segédmetódusok ---
 
-    // A döntéshez az iskola aktív tanára vagy az admin kell
-    private void requireSchoolTeacher(Integer actorId, Integer schoolId) {
-
-        findActiveSchool(schoolId);
-        User actor = findActiveUser(actorId);
-
-        boolean isAdmin = Role.ADMIN.equals(actor.getRole());
-        boolean isSchoolTeacher = memberRepository.existsBySchoolIdAndUserIdAndRoleAndStatus(
-                schoolId, actorId, Role.TEACHER, MembershipStatus.ACTIVE);
-
-        if (!isAdmin && !isSchoolTeacher) {
-            throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak az iskola tanára dönthet a kérelmekről!");
-        }
-    }
-
     private SchoolMember findMember(Integer id) {
 
         return memberRepository
                 .findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen kérelem!"));
-    }
-
-    private School findActiveSchool(Integer id) {
-
-        return schoolRepository
-                .findById(id)
-                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "schoolId", "Nincs ilyen iskola!"));
-    }
-
-    private User findActiveUser(Integer id) {
-
-        if (id == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!");
-        }
-        return userRepository
-                .findById(id)
-                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
     }
 
     // A listához az iskolák és a felhasználók egy-egy kéréssel töltődnek (nem soronként)

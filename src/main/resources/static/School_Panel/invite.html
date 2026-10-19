@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meghívó – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="css/invite.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="invite-page">
+
+  <main class="invite" id="main-content">
+    <p class="invite__brand">Edu<span>Sphere</span></p>
+
+    <!-- Egyszerre egy állapot látszik (az invite.js váltogatja): betöltés, kód bekérése, hiba, meghívó, siker -->
+    <section class="card invite__card" aria-live="polite">
+      <p class="invite__loading" id="invite-loading">Meghívó betöltése...</p>
+
+      <form class="invite__form" id="code-form" hidden novalidate>
+        <h1 class="invite__title">Csatlakozás meghívóval</h1>
+        <p class="invite__text">Illeszd be a kapott meghívó linket vagy kódot.</p>
+        <label class="invite__label" for="code-input">Meghívó link vagy kód</label>
+        <input class="invite__input" id="code-input" type="text" autocomplete="off" placeholder="pl. K7X9-Q2MA-4RT8" aria-describedby="code-error">
+        <p class="invite__error" id="code-error" role="alert" hidden></p>
+        <button class="btn btn--primary" type="submit">Tovább</button>
+      </form>
+
+      <div class="invite__state" id="invite-error" hidden>
+        <h1 class="invite__title">A meghívó nem használható</h1>
+        <p class="invite__text" id="invite-error-text"></p>
+        <a class="btn btn--outline" href="invite.html">Másik kód megadása</a>
+      </div>
+
+      <div class="invite__state" id="invite-preview" hidden>
+        <span class="invite__tile" aria-hidden="true"><svg class="icon"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+        <h1 class="invite__title" id="invite-school"></h1>
+        <p class="invite__text" id="invite-city"></p>
+        <ul class="invite__facts">
+          <li><strong id="invite-teachers"></strong> tanár</li>
+          <li><strong id="invite-students"></strong> diák</li>
+        </ul>
+        <p class="invite__text" id="invite-by"></p>
+        <p class="invite__error" id="invite-action-error" role="alert" hidden></p>
+        <p class="invite__text" id="invite-note" hidden></p>
+        <div class="invite__actions" id="invite-actions">
+          <button class="btn btn--primary" id="invite-accept" type="button" hidden>Csatlakozás az iskolához</button>
+          <button class="btn btn--primary" id="invite-login" type="button" hidden>Bejelentkezés a csatlakozáshoz</button>
+          <a class="btn btn--outline" data-page-link="register" id="invite-register" hidden>Regisztráció</a>
+        </div>
+      </div>
+
+      <div class="invite__state" id="invite-done" hidden>
+        <span class="invite__tile invite__tile--success" aria-hidden="true"><svg class="icon"><use href="../Shared/assets/icons/icons.svg#check"></use></svg></span>
+        <h1 class="invite__title" tabindex="-1" id="invite-done-title">Sikeresen csatlakoztál!</h1>
+        <p class="invite__text" id="invite-done-text"></p>
+        <a class="btn btn--primary" data-page-link="studentHome">Tovább a főoldalra</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/invite.js"></script>
+</body>
+</html>

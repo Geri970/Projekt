@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 // A felhasználó adatai a tanári felhasználókezelő oldalnak (jelszót soha nem tartalmaz).
 //   role   – "DIAK", "TANAR" vagy "SUPERADMIN"
 //   banned – tiltott-e a fiók
+//   founder – az iskola alapítója-e (őt csak az admin kezelheti)
 public class UserResponse {
 
     private final Integer id;
@@ -12,6 +13,7 @@ public class UserResponse {
     private final String email;
     private final String role;
     private final boolean banned;
+    private final boolean founder;
     private final LocalDateTime createdAt;
 
     public UserResponse(
@@ -20,6 +22,7 @@ public class UserResponse {
             String email,
             String role,
             boolean banned,
+            boolean founder,
             LocalDateTime createdAt) {
 
         this.id = id;
@@ -27,6 +30,7 @@ public class UserResponse {
         this.email = email;
         this.role = role;
         this.banned = banned;
+        this.founder = founder;
         this.createdAt = createdAt;
     }
 
@@ -35,5 +39,6 @@ public class UserResponse {
     public String getEmail() { return email; }
     public String getRole() { return role; }
     public boolean isBanned() { return banned; }
+    public boolean isFounder() { return founder; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

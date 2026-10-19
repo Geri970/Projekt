@@ -85,8 +85,10 @@ export function renderBadges(list, badges) {
 }
 
 // Az iskola az "Rólam" űrlapban csak olvasható: csatlakozási kérelem vagy jóváhagyott alapítás állítja be.
-// Ha még nincs iskolája, a link a csatlakozás oldalra visz.
-export function renderSchoolReadonly({ schoolName }) {
-  document.querySelector('#school-readonly').textContent = schoolName ?? 'Még nem tartozol iskolához.';
-  document.querySelector('#school-join-link').hidden = schoolName !== null;
+// Csak a diáknak van értelme a csatlakozás oldalra mutató linknek; a tanárnak a jóváhagyott alapítás adja az iskolát.
+export function renderSchoolReadonly({ role, schoolName }) {
+  const isStudent = role === 'DIAK';
+  const emptyText = isStudent ? 'Még nem tartozol iskolához.' : 'Még nincs iskolád: az alapítás jóváhagyása után jelenik meg.';
+  document.querySelector('#school-readonly').textContent = schoolName ?? emptyText;
+  document.querySelector('#school-join-link').hidden = !(isStudent && schoolName === null);
 }

@@ -30,12 +30,12 @@ function createRow(template, user, currentUserId) {
   return row;
 }
 
-// Három eset: saját sor (nincs művelet), admin (csak admin módosíthatja), többi felhasználó (gombok)
+// Négy eset: saját sor, admin és az iskola alapítója (nincs művelet, csak megjegyzés), többi felhasználó (gombok)
 function renderActions(row, user, currentUserId) {
   const note = row.querySelector('[data-note]');
   const buttons = row.querySelector('[data-buttons]');
 
-  if (user.id === currentUserId || user.role === 'SUPERADMIN') {
+  if (user.id === currentUserId || user.role === 'SUPERADMIN' || user.founder) {
     buttons.hidden = true;
     note.hidden = false;
     note.textContent = user.id === currentUserId ? 'Ez a te fiókod' : 'Csak admin módosíthatja';

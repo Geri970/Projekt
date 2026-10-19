@@ -42,6 +42,13 @@ public class MembershipController {
         return ResponseEntity.noContent().build();
     }
 
+    // Kilépés az iskolából. Siker: 204. Hiba: 403 (alapító) / 404
+    @DeleteMapping("/leave")
+    public ResponseEntity<Void> leave(@RequestParam Integer userId) {
+        membershipService.leave(userId);
+        return ResponseEntity.noContent().build();
+    }
+
     // Az iskola függő kérelmei (az iskola tanárainak). Hiba: 403 / 404
     @GetMapping("/school/{schoolId}")
     public List<MembershipResponse> getPendingRequests(@PathVariable Integer schoolId, @RequestParam Integer actorId) {

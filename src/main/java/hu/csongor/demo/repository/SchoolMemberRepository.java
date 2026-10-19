@@ -24,4 +24,11 @@ public interface SchoolMemberRepository
 
     // Az iskola aktív tanárainak / diákjainak száma (a csatlakozás oldal kártyáihoz)
     long countBySchoolIdAndRoleAndStatus(Integer schoolId, String role, String status);
+
+    // Az iskola tagjai egy állapotban (pl. az aktív tagok a felhasználólistához)
+    List<SchoolMember> findBySchoolIdAndStatus(Integer schoolId, String status);
+
+    // Hányan csatlakoztak egy meghívóval
+    long countByInviteId(Integer inviteId);
 }
+

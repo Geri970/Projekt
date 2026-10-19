@@ -4,6 +4,7 @@
 import { loginUser, ApiError } from './api.js';
 import { validateLogin } from './validate.js';
 import { saveLoggedInUser, getHomeUrlForRole } from '../../Shared/js/session.js';
+import { buildInviteLink, takePendingInvite } from '../../Shared/js/invite-link.js';
 import {
   setFieldError,
   markFieldInvalid,
@@ -44,7 +45,7 @@ async function handleSubmit(event) {
   try {
     const user = await loginUser(values);
     saveLoggedInUser(user);
-    window.location.assign(getHomeUrlForRole(user.role)); // szerepkör szerint a megfelelő felületre
+    window.location.assign(getLandingUrl(user)); // szerepkör szerint a megfelelő felületre
   } catch (error) {
     handleLoginError(error);
     setSubmitting(submitButton, false);
@@ -58,6 +59,12 @@ function handleInput() {
 }
 
 // --- Segédfüggvények ---
+
+// Ha a belépő diák meghívó linkről érkezett, oda tér vissza; különben a saját főoldalára
+function getLandingUrl(user) {
+  const pendingCode = takePendingInvite();
+  return pendingCode !== null && user.role === 'DIAK' ? buildInviteLink(pendingCode) : getHomeUrlForRole(user.role);
+}
 
 // A felhasználónevet megtisztítjuk a felesleges szóközöktől, a jelszót nem
 function readFormValues() {

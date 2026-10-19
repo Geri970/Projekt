@@ -18,6 +18,7 @@ const PAGES = {
   studentProfile: 'Profile_Panel/profile.html',
   schoolJoin: 'School_Panel/school-join.html',
   schoolForm: 'School_Panel/school-form.html',
+  schoolInvite: 'School_Panel/invite.html',
   teacherProfile: 'Profile_Panel/profile.html',
   teacherDashboard: 'Teacher_Panel/dashboard.html',
   teacherUsers: 'Teacher_Panel/users.html',

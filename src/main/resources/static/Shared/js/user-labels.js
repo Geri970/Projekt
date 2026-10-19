@@ -6,7 +6,11 @@ const ROLE_VIEWS = {
   SUPERADMIN: { label: 'Admin', modifier: 'role-admin' },
 };
 
+// Az iskola alapítója külön címkét kap (a szerver founder jelzője alapján)
 export function getRoleView(user) {
+  if (user.founder) {
+    return { label: 'Alapító', modifier: 'role-teacher' };
+  }
   return ROLE_VIEWS[user.role] ?? ROLE_VIEWS.DIAK;
 }
 

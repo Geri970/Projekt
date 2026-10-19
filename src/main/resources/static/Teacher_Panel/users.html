@@ -30,18 +30,43 @@
             <h1 class="page-header__title">Diákok és felhasználók</h1>
             <p class="page-header__text" id="users-summary" aria-live="polite">&nbsp;</p>
           </div>
+          <div class="page-header__actions" id="school-actions">
+            <button class="btn btn--small btn--outline" id="leave-open" type="button">
+              <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#logout"></use></svg>
+              <span>Kilépés az iskolából</span>
+            </button>
+            <button class="btn btn--small btn--outline" id="invite-open" type="button">
+              <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#link"></use></svg>
+              <span>Meghívó link</span>
+            </button>
+            <button class="btn btn--small btn--action" id="teacher-open" type="button">
+              <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user-plus"></use></svg>
+              <span>Tanár hozzáadása</span>
+            </button>
+          </div>
         </header>
 
-        <section class="card users-panel" aria-label="Felhasználók">
+        <!-- Nézetváltó: felhasználók / csatlakozási kérelmek -->
+        <div class="view-tabs" role="tablist" aria-label="Nézet">
+          <button class="view-tabs__tab" id="tab-users" type="button" role="tab" aria-selected="true" aria-controls="users-panel">Felhasználók</button>
+          <button class="view-tabs__tab" id="tab-requests" type="button" role="tab" aria-selected="false" aria-controls="requests-panel" tabindex="-1">
+            Csatlakozási kérelmek <span class="view-tabs__count" id="requests-count" hidden></span>
+          </button>
+        </div>
+
+        <!-- Az iskolához tartozó felhasználók hiánya (nincs iskola) -->
+        <p class="card empty-state" id="no-school" hidden>Még nem tartozol iskolához, ezért nincs mit kezelned.</p>
+
+        <!-- Visszajelzés a műveletekről -->
+        <p class="feedback" id="users-feedback" role="status" hidden></p>
+
+        <section class="card users-panel" id="users-panel" role="tabpanel" aria-labelledby="tab-users">
           <div class="users-panel__chips" id="user-filter" role="group" aria-label="Szűrés szerepkör szerint">
             <button class="chip" type="button" data-filter="ALL" aria-pressed="true">Mind</button>
             <button class="chip" type="button" data-filter="DIAK" aria-pressed="false">Diákok</button>
             <button class="chip" type="button" data-filter="TANAR" aria-pressed="false">Tanárok</button>
             <button class="chip" type="button" data-filter="BANNED" aria-pressed="false">Tiltottak</button>
           </div>
-
-          <!-- Visszajelzés a műveletekről -->
-          <p class="feedback" id="users-feedback" role="status" hidden></p>
 
           <!-- Hiba az adatok betöltésekor -->
           <div class="form-alert error-banner" id="page-error" role="alert" hidden>
@@ -74,6 +99,14 @@
           </div>
         </section>
 
+        <!-- Csatlakozási kérelmek: a request-views.js tölti -->
+        <section class="card users-panel" id="requests-panel" role="tabpanel" aria-labelledby="tab-requests" hidden>
+          <div class="empty-state" id="requests-empty" hidden>
+            <p>Nincs függő csatlakozási kérelem.</p>
+          </div>
+          <ul class="request-list" id="request-list"></ul>
+        </section>
+
       </div>
     </main>
   </div>
@@ -90,6 +123,82 @@
       <button class="btn btn--small" id="action-confirm" type="button"></button>
     </div>
   </dialog>
+
+  <!-- Meghívó link: a link, a lejárat és a csatlakozók száma; új link készítése / visszavonás -->
+  <dialog class="confirm-dialog" id="invite-dialog" aria-labelledby="invite-dialog-title">
+    <h2 class="confirm-dialog__title" id="invite-dialog-title">Meghívó link</h2>
+    <p class="confirm-dialog__text">Aki ezzel a linkkel csatlakozik, jóváhagyás nélkül az iskola diákja lesz. Csak megbízható helyen oszd meg!</p>
+    <p class="feedback" id="invite-feedback" role="status" hidden></p>
+    <div class="invite-box" id="invite-box" hidden>
+      <label class="invite-box__label" for="invite-link">A meghívó linkje</label>
+      <div class="invite-box__row">
+        <input class="invite-box__input" id="invite-link" type="text" readonly>
+        <button class="btn btn--small btn--outline" id="invite-copy" type="button">
+          <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#copy"></use></svg>
+          <span>Másolás</span>
+        </button>
+      </div>
+      <p class="invite-box__meta" id="invite-meta"></p>
+    </div>
+    <p class="invite-empty" id="invite-none" hidden>Jelenleg nincs érvényes meghívó link.</p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--danger" id="invite-revoke" type="button" hidden>Visszavonás</button>
+      <button class="btn btn--small btn--action" id="invite-create" type="button"></button>
+      <button class="btn btn--small btn--outline" id="invite-close" type="button">Bezárás</button>
+    </div>
+  </dialog>
+
+  <!-- Tanár hozzáadása: az iskola diákjai közül lehet választani -->
+  <dialog class="confirm-dialog confirm-dialog--wide" id="teacher-dialog" aria-labelledby="teacher-dialog-title">
+    <h2 class="confirm-dialog__title" id="teacher-dialog-title">Tanár hozzáadása</h2>
+    <p class="confirm-dialog__text">Válaszd ki az iskola diákját, akit tanárrá szeretnél tenni.</p>
+    <div class="input-box">
+      <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#search"></use></svg>
+      <input id="teacher-search" type="search" placeholder="Név vagy e-mail" autocomplete="off" aria-label="Diák keresése">
+    </div>
+    <ul class="pick-list" id="teacher-candidates"></ul>
+    <p class="empty-state" id="teacher-none" hidden>Nincs a keresésnek megfelelő diák.</p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--outline" id="teacher-close" type="button">Bezárás</button>
+    </div>
+  </dialog>
+
+  <!-- Kilépés az iskolából -->
+  <dialog class="confirm-dialog" id="leave-dialog" aria-labelledby="leave-dialog-title">
+    <h2 class="confirm-dialog__title" id="leave-dialog-title">Kilépsz az iskolából?</h2>
+    <p class="confirm-dialog__text" id="leave-text"></p>
+    <p class="feedback feedback--error" id="leave-error" role="alert" hidden></p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--outline" id="leave-abort" type="button">Mégsem</button>
+      <button class="btn btn--small btn--danger" id="leave-confirm" type="button">Kilépek</button>
+    </div>
+  </dialog>
+
+  <!-- Sablonok: a request-views.js / teacher-dialog.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
+  <template id="request-template">
+    <li class="request-card">
+      <span class="person-avatar" data-avatar aria-hidden="true"></span>
+      <div class="request-card__body">
+        <strong class="request-card__name" data-name></strong>
+        <p class="request-card__meta" data-meta></p>
+      </div>
+      <div class="request-card__actions">
+        <button class="btn btn--small btn--action" type="button" data-approve>Elfogadás</button>
+        <button class="btn btn--small btn--outline" type="button" data-reject>Elutasítás</button>
+      </div>
+    </li>
+  </template>
+
+  <template id="candidate-template">
+    <li class="pick-list__item">
+      <span class="person-avatar" data-avatar aria-hidden="true"></span>
+      <div class="pick-list__body">
+        <strong data-name></strong>
+        <span class="pick-list__meta" data-email></span>
+      </div>
+      <button class="btn btn--small btn--action" type="button" data-pick>Kinevezés</button>
+    </li>
+  </template>
 
   <!-- Sablon: a user-views.js másolja, és textContent-tel tölti fel (nincs innerHTML) -->
   <template id="user-row-template">

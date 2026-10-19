@@ -23,4 +23,6 @@ public interface UserRepository
 
     Integer countByIsBanned(Boolean isBanned);
 
+    // Az iskola felhasználói (a tanári felhasználólistához)
+    List<User> findBySchoolIdAndIsDeleted(Integer schoolId, Boolean isDeleted);
 }

@@ -1,9 +1,12 @@
 package hu.csongor.demo.service;
 
 import hu.csongor.demo.dto.response.UserResponse;
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.SchoolMember;
 import hu.csongor.demo.entity.User;
 import hu.csongor.demo.exception.ApiException;
 import hu.csongor.demo.repository.ClubRepository;
+import hu.csongor.demo.repository.SchoolMemberRepository;
 import hu.csongor.demo.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,8 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
@@ -22,25 +27,35 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final ClubRepository clubRepository;
+    private final SchoolMemberRepository memberRepository;
 
     public UserService(
             UserRepository userRepository,
-            ClubRepository clubRepository) {
+            ClubRepository clubRepository,
+            SchoolMemberRepository memberRepository) {
 
         this.userRepository = userRepository;
         this.clubRepository = clubRepository;
+        this.memberRepository = memberRepository;
     }
 
     // --- Lista (csak tanár / admin kérheti) ---
 
+    // A tanár csak a saját iskolájának felhasználóit látja (iskola nélküli tanár: üres lista), az admin mindenkit
     public List<UserResponse> getUsers(Integer actorId) {
 
-        requireManager(actorId);
+        User actor = requireManager(actorId);
 
-        return userRepository
-                .findByIsDeleted(false)
+        List<User> users = ADMIN.equals(actor.getRole())
+                ? userRepository.findByIsDeleted(false)
+                : actor.getSchoolId() == null
+                ? List.of()
+                : userRepository.findBySchoolIdAndIsDeleted(actor.getSchoolId(), false);
+
+        Set<Integer> founderIds = founderIdsOf(users);
+        return users
                 .stream()
-                .map(this::toResponse)
+                .map(user -> toResponse(user, founderIds.contains(user.getId())))
                 .toList();
     }
 
@@ -68,6 +83,7 @@ public class UserService {
             throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak diákot lehet tanárrá tenni!");
         }
         user.setRole(TEACHER);
+        syncMembershipRole(user, TEACHER);
         return save(user);
     }
 
@@ -80,6 +96,7 @@ public class UserService {
         }
         requireNoClubs(user);
         user.setRole(STUDENT);
+        syncMembershipRole(user, STUDENT);
         return save(user);
     }
 
@@ -91,6 +108,7 @@ public class UserService {
         user.setIsDeleted(true);
         user.setDeletedAt(LocalDateTime.now().withNano(0));
         userRepository.save(user);
+        memberRepository.deleteAll(memberRepository.findByUserIdOrderByRequestedAtDesc(user.getId()));
     }
 
     public Map<String, Object> getStats() {
@@ -120,7 +138,8 @@ public class UserService {
         return actor;
     }
 
-    // A kezelhető felhasználó: létezik, nem a művelet végzője, és admint csak admin módosíthat
+    // A kezelhető felhasználó: létezik, nem a művelet végzője, admint csak admin módosíthat,
+    // a tanár csak a saját iskolájának tagját kezelheti, az alapítót pedig csak az admin
     private User findManageableUser(Integer id, Integer actorId) {
 
         User actor = requireManager(actorId);
@@ -137,7 +156,51 @@ public class UserService {
         if (ADMIN.equals(user.getRole()) && !ADMIN.equals(actor.getRole())) {
             throw new ApiException(HttpStatus.FORBIDDEN, null, "Admin fiókját csak admin módosíthatja!");
         }
+        if (!ADMIN.equals(actor.getRole())) {
+            boolean sameSchool = actor.getSchoolId() != null && actor.getSchoolId().equals(user.getSchoolId());
+            if (!sameSchool) {
+                throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját iskolád tagjait kezelheted!");
+            }
+            if (isFounder(user)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, null, "Az alapítót csak az admin kezelheti!");
+            }
+        }
         return user;
+    }
+
+    // A tagság szerepe a user.role tükre: a kettőt együtt kell tartani
+    private void syncMembershipRole(User user, String role) {
+
+        if (user.getSchoolId() == null) {
+            return;
+        }
+        memberRepository
+                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
+                .ifPresent(member -> {
+                    member.setRole(role);
+                    memberRepository.save(member);
+                });
+    }
+
+    private boolean isFounder(User user) {
+
+        return user.getSchoolId() != null && memberRepository
+                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
+                .map(member -> Boolean.TRUE.equals(member.getFounder()))
+                .orElse(false);
+    }
+
+    // Az adott felhasználók közül kik az iskolájuk alapítói
+    private Set<Integer> founderIdsOf(List<User> users) {
+
+        return users.stream()
+                .map(User::getSchoolId)
+                .filter(id -> id != null)
+                .distinct()
+                .flatMap(schoolId -> memberRepository.findBySchoolIdAndStatus(schoolId, MembershipStatus.ACTIVE).stream())
+                .filter(member -> Boolean.TRUE.equals(member.getFounder()))
+                .map(SchoolMember::getUserId)
+                .collect(Collectors.toSet());
     }
 
     // A szakkörrel rendelkező tanár nem válhat diákká és nem törölhető (a szakkörei árván maradnának)
@@ -151,10 +214,10 @@ public class UserService {
     private UserResponse save(User user) {
 
         user.setUpdatedAt(LocalDateTime.now().withNano(0));
-        return toResponse(userRepository.save(user));
+        return toResponse(userRepository.save(user), isFounder(user));
     }
 
-    private UserResponse toResponse(User user) {
+    private UserResponse toResponse(User user, boolean founder) {
 
         return new UserResponse(
                 user.getId(),
@@ -162,6 +225,7 @@ public class UserService {
                 user.getEmail(),
                 user.getRole(),
                 Boolean.TRUE.equals(user.getIsBanned()),
+                founder,
                 user.getCreatedAt());
     }
 }

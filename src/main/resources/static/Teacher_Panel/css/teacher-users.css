@@ -105,3 +105,186 @@
     white-space: nowrap;
   }
 }
+
+/* ==========================================================================
+   Iskolakezelés (v25): fejléc gombjai, nézetváltó, kérelmek, meghívó és tanár-választó ablak
+   ========================================================================== */
+
+.teacher-page [hidden] { display: none !important; }
+
+/* --- Fejléc gombjai: telefonon az oldalfejléc alatt, teljes szélességben sorba törve --- */
+.page-header {
+  flex-wrap: wrap;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.page-header__actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-header__actions .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+
+@media (min-width: 900px) {
+  .page-header__actions {
+    width: auto;
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+}
+
+/* --- Nézetváltó (fülek) --- */
+.view-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.view-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.view-tabs__tab[aria-selected="true"] {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent-text);
+}
+
+.view-tabs__count {
+  min-width: 20px;
+  padding: 1px 7px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #fff;
+  text-align: center;
+  background: #d6334f;
+  border-radius: 999px;
+}
+
+/* --- Csatlakozási kérelmek --- */
+.request-list {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.request-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.request-card__name { overflow-wrap: anywhere; }
+.request-card__meta { font-size: 0.8125rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+.request-card__actions {
+  display: flex;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+
+.request-card__actions .btn { flex: 1; }
+
+@media (min-width: 600px) {
+  .request-card { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .request-card__actions { grid-column: auto; }
+  .request-card__actions .btn { flex: none; }
+}
+
+/* --- Meghívó link ablak --- */
+.invite-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.invite-box__label { font-size: 0.8125rem; font-weight: 700; }
+
+.invite-box__row {
+  display: flex;
+  gap: 8px;
+}
+
+.invite-box__row .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.invite-box__row .icon { width: 16px; height: 16px; }
+
+.invite-box__input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.invite-box__meta,
+.invite-empty { font-size: 0.8125rem; color: var(--color-text-muted); }
+.invite-empty { margin-top: 14px; }
+
+.confirm-dialog .feedback { margin-top: 12px; }
+
+.confirm-dialog__actions { flex-wrap: wrap; }
+
+/* --- Tanár hozzáadása: kereshető diáklista --- */
+.confirm-dialog--wide { width: min(92vw, 480px); }
+
+.confirm-dialog--wide .input-box { margin-top: 14px; }
+
+.pick-list {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  margin-top: 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pick-list__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.pick-list__body { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.pick-list__body strong { overflow-wrap: anywhere; }
+.pick-list__meta { font-size: 0.75rem; color: var(--color-text-muted); overflow-wrap: anywhere; }

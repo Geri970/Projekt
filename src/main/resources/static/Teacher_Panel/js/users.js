@@ -1,5 +1,6 @@
 // users.js – a tanári Diákok és felhasználók oldal vezérlője: betöltés, szűrés, lapozás és a műveletek
-// (tanárrá / diákká tétel, tiltás, törlés). A kirajzolást a user-views.js, a szűrést a user-list.js végzi.
+// (tanárrá / diákká tétel, tiltás, törlés), az iskola csatlakozási kérelmei és az iskolakezelő ablakok (meghívó, tanár hozzáadása, kilépés).
+// A kirajzolást a user-views.js / request-views.js, a szűrést a user-list.js végzi.
 
 import { requireLoggedInUser } from '../../Shared/js/session.js';
 import { initAppShell } from '../../Shared/js/shell.js';
@@ -7,6 +8,11 @@ import { wirePageLinks } from '../../Shared/js/page-links.js';
 import { describeError, showFeedback } from '../../Shared/js/feedback.js';
 import { getPageCount, getPageItems, renderPagination } from '../../Shared/js/pagination.js';
 import { deleteUser, getUsers, updateUser } from './api.js';
+import { decideJoinRequest, getJoinRequests, getMySchool } from './school-api.js';
+import { initInviteDialog } from './invite-dialog.js';
+import { initLeaveDialog } from './leave-dialog.js';
+import { initTeacherDialog } from './teacher-dialog.js';
+import { renderRequestCount, renderRequests } from './request-views.js';
 import { USER_ACTIONS } from './user-actions.js';
 import { USER_FILTERS, countUsers, filterUsers } from './user-list.js';
 import {
@@ -22,6 +28,9 @@ const state = {
   filter: USER_FILTERS.ALL,
   query: '',
   page: 1,
+  schoolId: null,
+  requests: [],
+  view: 'users',
 };
 
 const tableBody = document.querySelector('#user-rows');
@@ -31,6 +40,8 @@ const page = document.querySelector('#teacher-page');
 const dialog = document.querySelector('#action-dialog');
 const confirmButton = document.querySelector('#action-confirm');
 const abortButton = document.querySelector('#action-abort');
+const usersPanel = document.querySelector('#users-panel');
+const requestsPanel = document.querySelector('#requests-panel');
 
 // A művelet, amelyhez éppen megerősítést kérünk: { action, target }
 let pendingAction = null;
@@ -42,6 +53,31 @@ async function start() {
   await loadPage();
 }
 
+// Az iskola nélküli tanárnak nincs mit kezelnie: az iskolakezelő gombok és a kérelmek rejtve maradnak
+function showNoSchool() {
+  document.querySelector('#no-school').hidden = false;
+  document.querySelector('#school-actions').hidden = true;
+  document.querySelector('.view-tabs').hidden = true;
+  usersPanel.hidden = true;
+}
+
+function initSchoolTools() {
+  const actorId = user.id;
+  const invite = initInviteDialog({ schoolId: state.schoolId, actorId });
+  const teacher = initTeacherDialog({
+    getStudents: () => state.users.filter(({ role, banned }) => role === 'DIAK' && !banned),
+    onPick: (userId) => startAction('tanar', userId),
+  });
+  const leave = initLeaveDialog({
+    userId: actorId,
+    isLastTeacher: () => state.users.filter(({ role }) => role === 'TANAR').length <= 1,
+  });
+
+  document.querySelector('#invite-open').addEventListener('click', invite.open);
+  document.querySelector('#teacher-open').addEventListener('click', teacher.open);
+  document.querySelector('#leave-open').addEventListener('click', leave.open);
+}
+
 // --- Betöltés ---
 
 async function loadPage() {
@@ -49,8 +85,16 @@ async function loadPage() {
   page.setAttribute('aria-busy', 'true');
 
   try {
-    state.users = await getUsers(user.id);
-    render();
+    if (state.schoolId === null) {
+      const school = await getMySchool(user.id);
+      if (school.schoolId === null) {
+        showNoSchool();
+        return;
+      }
+      state.schoolId = school.schoolId;
+      initSchoolTools();
+    }
+    await refreshData();
   } catch (error) {
     document.querySelector('#page-error-text').textContent = describeError(error);
     pageError.hidden = false;
@@ -59,9 +103,21 @@ async function loadPage() {
   }
 }
 
+// A felhasználók és a függő kérelmek együtt frissülnek (egy kérelem elfogadása új felhasználót ad a listához)
+async function refreshData() {
+  [state.users, state.requests] = await Promise.all([
+    getUsers(user.id),
+    getJoinRequests({ schoolId: state.schoolId, actorId: user.id }),
+  ]);
+  render();
+}
+
 // --- Kirajzolás ---
 
 function render() {
+  renderRequestCount(state.requests.length);
+  renderRequests(document.querySelector('#request-list'), state.requests);
+
   const filtered = filterUsers(state.users, state);
   const pageCount = getPageCount(filtered.length, PAGE_SIZE);
   state.page = Math.min(state.page, pageCount); // törlés vagy szűrés után ne maradjon üres oldalon
@@ -109,14 +165,43 @@ async function runAction({ action, target }) {
     } else {
       await updateUser({ userId: target.id, actorId: user.id, change: action });
     }
-    state.users = await getUsers(user.id);
-    render();
+    await refreshData();
     showFeedback(feedbackElement, USER_ACTIONS[action].success(target.name), 'success');
   } catch (error) {
     showFeedback(feedbackElement, describeError(error), 'error');
   } finally {
     setBusy(false);
   }
+}
+
+// Csatlakozási kérelem elfogadása / elutasítása
+async function decideRequest(membershipId, decision) {
+  const request = state.requests.find(({ id }) => id === membershipId);
+  setBusy(true);
+
+  try {
+    await decideJoinRequest({ membershipId, actorId: user.id, decision });
+    await refreshData();
+    const message = decision === 'approve'
+      ? `${request.userName} csatlakozott az iskolához.`
+      : `${request.userName} kérelmét elutasítottad.`;
+    showFeedback(feedbackElement, message, 'success');
+  } catch (error) {
+    showFeedback(feedbackElement, describeError(error), 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+function selectView(view) {
+  state.view = view;
+  usersPanel.hidden = view !== 'users';
+  requestsPanel.hidden = view !== 'requests';
+  document.querySelectorAll('.view-tabs__tab').forEach((tab) => {
+    const isActive = tab.id === `tab-${view}`;
+    tab.setAttribute('aria-selected', String(isActive));
+    tab.tabIndex = isActive ? 0 : -1;
+  });
 }
 
 async function confirmPendingAction() {
@@ -141,6 +226,15 @@ function bindEvents() {
     const button = event.target.closest('[data-action]');
     if (button !== null) {
       startAction(button.dataset.action, Number(button.dataset.userId));
+    }
+  });
+
+  document.querySelector('#tab-users').addEventListener('click', () => selectView('users'));
+  document.querySelector('#tab-requests').addEventListener('click', () => selectView('requests'));
+  document.querySelector('#request-list').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-decision]');
+    if (button !== null) {
+      decideRequest(Number(button.dataset.membershipId), button.dataset.decision);
     }
   });
 

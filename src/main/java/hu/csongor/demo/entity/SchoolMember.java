@@ -46,6 +46,10 @@ public class SchoolMember {
     @Column(name = "decided_by")
     private Integer decidedBy;
 
+    // A meghívó, amellyel a tag csatlakozott (kérelemmel csatlakozóknál üres)
+    @Column(name = "invite_id")
+    private Integer inviteId;
+
     public Integer getId() { return id; }
 
     public Integer getSchoolId() { return schoolId; }
@@ -71,4 +75,7 @@ public class SchoolMember {
 
     public Integer getDecidedBy() { return decidedBy; }
     public void setDecidedBy(Integer decidedBy) { this.decidedBy = decidedBy; }
+
+    public Integer getInviteId() { return inviteId; }
+    public void setInviteId(Integer inviteId) { this.inviteId = inviteId; }
 }
