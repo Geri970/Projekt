@@ -1,0 +1,140 @@
+:root {
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #5b6980;
+  --color-placeholder: #64748b;
+
+  --color-page-bg: #fbfcfe;
+  --color-page-bg-alt: #f3f5f9;
+  --color-surface: #ffffff;
+  --color-border: #cfd6e4;
+  --color-divider: #e2e8f0;
+
+  --color-primary-start: #592fe8;
+  --color-primary-end: #5dc9f1;
+  --color-accent: #3654f0;
+  --color-accent-text: #1d4ed8;
+  --color-link: #2f4fe0;
+  --color-icon-accent: #2f6fe0;
+  --color-focus: #3654f0;
+  --color-focus-ring: rgb(54 84 240 / 20%);
+
+  --color-error: #be123c;
+  --color-error-border: #e2405e;
+  --color-error-bg: #fff7f8;
+
+  --color-quote-bg-start: #e5f0ff;
+  --color-quote-bg-end: #c7defa;
+  --color-quote-text: #12306b;
+  --color-quote-author: #3d5a92;
+
+  --color-toggle-bg: #e9edf5;
+  --color-toggle-icon: #5b6980;
+  --color-toggle-active-bg: #ffffff;
+  --color-toggle-active-icon: #f59e0b;
+
+  --color-app-bg: #edeef1;
+  --color-topbar-bg: #f6f7fa;
+  --color-sidebar-start: #18306f;
+  --color-sidebar-end: #243f89;
+  --color-card-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 8px 24px rgb(15 23 42 / 5%);
+  --color-soft-accent-bg: #e3e9ff;
+  --color-chip-bg: #dfe3ec;
+  --color-chip-text: #334155;
+  --color-muted-surface: #f6f7fb;
+  --color-action: #3654f0;
+  --color-action-text: #ffffff;
+  --color-badge-bg: #d6334f;
+  --color-star: #f59e0b;
+
+  --color-notice-bg: #f9dbe2;
+  --color-notice-icon-bg: #fbb9c6;
+  --color-notice-title: #be123c;
+  --color-notice-text: #3b1a24;
+
+  --color-role-student-bg: #dbe7ff;
+  --color-role-student-text: #1d4ed8;
+  --color-role-teacher-bg: #ffe1d1;
+  --color-role-teacher-text: #c2410c;
+  --color-role-admin-bg: #e6dcff;
+  --color-role-admin-text: #5b21b6;
+
+  --color-status-success-bg: #dcf5e4;
+  --color-status-success-text: #15803d;
+  --color-status-success-bar: #22a559;
+  --color-status-warning-bg: #ffefd3;
+  --color-status-warning-text: #b45309;
+  --color-status-warning-bar: #e58a2f;
+  --color-status-danger-bg: #fde2e7;
+  --color-status-danger-text: #be123c;
+  --color-status-danger-bar: #e2405e;
+  --color-status-neutral-bg: #e3e9ff;
+  --color-status-neutral-text: #1d4ed8;
+  --color-status-neutral-bar: #3654f0;
+
+  --radius-md: 12px;
+  --font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background: var(--color-page-bg);
+  line-height: 1.5;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
