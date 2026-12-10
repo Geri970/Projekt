@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 // A bejelentkezett felhasználó saját fiókja: adatok lekérése, módosítása, jelszócsere, "Rólam" rész.
 // A belépést érintő módosításhoz (név, e-mail, jelszó) a jelenlegi jelszó is kell. A "Rólam" rész (bemutatkozás, avatar, osztály)
 // jelszó nélkül módosítható. Mindegyik csak a saját fiókra hívható: a controller a tokenhez köti az azonosítót.
+//egységes hiba belépésnél
 @Service
 public class AccountService {
 
