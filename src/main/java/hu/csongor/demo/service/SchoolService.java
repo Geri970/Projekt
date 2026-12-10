@@ -1,18 +1,12 @@
 package hu.csongor.demo.service;
 
 import hu.csongor.demo.dto.response.SchoolResponse;
-import hu.csongor.demo.entity.MembershipStatus;
-import hu.csongor.demo.entity.Role;
-import hu.csongor.demo.entity.School;
-import hu.csongor.demo.entity.SchoolMember;
+import hu.csongor.demo.entity.AuditAction;
 import hu.csongor.demo.entity.SchoolStatus;
 import hu.csongor.demo.entity.User;
 import hu.csongor.demo.exception.ApiException;
-import hu.csongor.demo.repository.ClubRepository;
-import hu.csongor.demo.repository.SchoolMemberRepository;
-import hu.csongor.demo.repository.SchoolRepository;
-import hu.csongor.demo.repository.SchoolRequestRepository;
-import hu.csongor.demo.repository.UserRepository;
+import hu.csongor.demo.procedure.SchoolData;
+import hu.csongor.demo.procedure.SchoolProcedures;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,32 +16,25 @@ import java.util.List;
 
 // Az iskolák listái és az alapítási kérelmek elbírálása (admin). A kérelem beadása a SchoolRequestService-ben van.
 // Jóváhagyáskor a kérelmező tanár és az iskola alapítója lesz.
+// Az adatbázis-műveletek tárolt eljárások (SchoolProcedures), ide csak az üzleti szabályok tartoznak.
 @Service
 public class SchoolService {
 
-    private static final int MAX_REASON_LENGTH = 500;
-
-    private final SchoolRepository schoolRepository;
-    private final SchoolRequestRepository requestRepository;
-    private final ClubRepository clubRepository;
-    private final UserRepository userRepository;
-    private final SchoolMemberRepository memberRepository;
+    private final SchoolProcedures schools;
     private final DocumentStorage documentStorage;
+    private final SchoolAccess access;
+    private final AuditService audit;
 
     public SchoolService(
-            SchoolRepository schoolRepository,
-            SchoolRequestRepository requestRepository,
-            ClubRepository clubRepository,
-            UserRepository userRepository,
-            SchoolMemberRepository memberRepository,
-            DocumentStorage documentStorage) {
+            SchoolProcedures schools,
+            DocumentStorage documentStorage,
+            SchoolAccess access,
+            AuditService audit) {
 
-        this.schoolRepository = schoolRepository;
-        this.requestRepository = requestRepository;
-        this.clubRepository = clubRepository;
-        this.userRepository = userRepository;
-        this.memberRepository = memberRepository;
+        this.schools = schools;
         this.documentStorage = documentStorage;
+        this.access = access;
+        this.audit = audit;
     }
 
     // --- Elbírálás (admin) ---
@@ -56,18 +43,18 @@ public class SchoolService {
     @Transactional
     public String approveSchool(Integer id, Integer actorId) {
 
-        requireAdmin(actorId);
-        School school = findPendingSchool(id);
+        User actor = access.requireAdmin(actorId);
+        SchoolData school = findPendingSchool(id);
         LocalDateTime now = LocalDateTime.now().withNano(0);
 
-        school.setStatusz(SchoolStatus.APPROVED);
-        school.setUpdatedAt(now);
-        schoolRepository.save(school);
-        markDecided(id, now, null);
+        schools.setStatus(id, SchoolStatus.APPROVED, now);
+        schools.markDecided(id, now, null);
 
-        if (school.getFounderId() != null) {
-            makeFounderTeacher(school);
+        if (school.founderId() != null) {
+            access.findActiveUser(school.founderId());
+            schools.makeFounderTeacher(id, school.founderId(), now);
         }
+        audit.record(actor, AuditAction.SCHOOL_APPROVED, AuditAction.TARGET_SCHOOL, school.id(), school.name(), null);
         return "Az iskola jóváhagyva";
     }
 
@@ -75,139 +62,91 @@ public class SchoolService {
     @Transactional
     public String rejectSchool(Integer id, Integer actorId, String reason) {
 
-        requireAdmin(actorId);
-        String cleanReason = reason == null ? "" : reason.trim();
-        if (cleanReason.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "reason", "Add meg az elutasítás indokát");
-        }
-        if (cleanReason.length() > MAX_REASON_LENGTH) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "reason", "Az indok legfeljebb " + MAX_REASON_LENGTH + " karakter lehet");
-        }
+        User actor = access.requireAdmin(actorId);
+        String cleanReason = ReasonValidator.require(reason);
 
-        School school = findPendingSchool(id);
+        SchoolData school = findPendingSchool(id);
         LocalDateTime now = LocalDateTime.now().withNano(0);
 
-        school.setStatusz(SchoolStatus.REJECTED);
-        school.setUpdatedAt(now);
-        schoolRepository.save(school);
-        markDecided(id, now, cleanReason);
+        schools.setStatus(id, SchoolStatus.REJECTED, now);
+        schools.markDecided(id, now, cleanReason);
+        audit.record(actor, AuditAction.SCHOOL_REJECTED, AuditAction.TARGET_SCHOOL, school.id(), school.name(), cleanReason);
 
         return "Az iskola el lett utasítva";
+    }
+
+    // Az aktív iskola felfüggesztése (admin): nem lehet ide csatlakozni, meghívót elfogadni, szakkört létrehozni. Az indok kötelező.
+    // Hibák: 400 (field "reason"), 403 (nem admin), 404, 409 (nem aktív iskola)
+    @Transactional
+    public String suspendSchool(Integer id, Integer actorId, String reason) {
+
+        User actor = access.requireAdmin(actorId);
+        String cleanReason = ReasonValidator.require(reason);
+        SchoolData school = findSchoolWithStatus(id, SchoolStatus.APPROVED, "Csak aktív iskolát lehet felfüggeszteni!");
+
+        changeStatus(school, SchoolStatus.SUSPENDED);
+        audit.record(actor, AuditAction.SCHOOL_SUSPENDED, AuditAction.TARGET_SCHOOL, school.id(), school.name(), cleanReason);
+        return "Az iskola felfüggesztve";
+    }
+
+    // A felfüggesztés feloldása (admin). Hibák: 403 (nem admin), 404, 409 (nincs felfüggesztve)
+    @Transactional
+    public String unsuspendSchool(Integer id, Integer actorId) {
+
+        User actor = access.requireAdmin(actorId);
+        SchoolData school = findSchoolWithStatus(id, SchoolStatus.SUSPENDED, "Az iskola nincs felfüggesztve!");
+
+        changeStatus(school, SchoolStatus.APPROVED);
+        audit.record(actor, AuditAction.SCHOOL_UNSUSPENDED, AuditAction.TARGET_SCHOOL, school.id(), school.name(), null);
+        return "Az iskola újra aktív";
     }
 
     // Az iskola törlése (admin). A feltöltött igazoló dokumentum is törlődik.
     @Transactional
     public String torles(Integer id, Integer actorId) {
 
-        requireAdmin(actorId);
-        School school = schoolRepository
-                .findById(id)
+        access.requireAdmin(actorId);
+        schools.find(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen iskola!"));
 
-        LocalDateTime now = LocalDateTime.now().withNano(0);
-        school.setIsDeleted(true);
-        school.setDeletedAt(now);
-        school.setUpdatedAt(now);
-        schoolRepository.save(school);
+        schools.softDelete(id, LocalDateTime.now().withNano(0));
 
-        requestRepository.findBySchoolId(id)
-                .ifPresent(details -> documentStorage.delete(details.getDokumentumFajl()));
+        schools.findDocument(id)
+                .ifPresent(document -> documentStorage.delete(document.storedName()));
         return "Iskola törölve!";
     }
 
     // --- Listák (nyilvános adatok) ---
 
     public List<SchoolResponse> getAllSchools() {
-        return schoolRepository.findByIsDeletedFalse().stream().map(this::toResponse).toList();
+        return schools.list(null);
     }
 
     public List<SchoolResponse> getSchoolsByStatus(String status) {
-        return schoolRepository
-                .findByStatuszIgnoreCaseAndIsDeletedFalse(status)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return schools.list(status);
     }
 
     // --- Segédmetódusok ---
 
-    // Az elbírálás ideje (és elutasításnál az indok) a kérelem részletei között is megjelenik; a régi iskoláknál nincs kérelem-sor
-    private void markDecided(Integer schoolId, LocalDateTime decidedAt, String reason) {
-
-        requestRepository.findBySchoolId(schoolId).ifPresent(details -> {
-            details.setDecidedAt(decidedAt);
-            details.setElutasitasOka(reason);
-            requestRepository.save(details);
-        });
+    private SchoolData findPendingSchool(Integer id) {
+        return findSchoolWithStatus(id, SchoolStatus.PENDING, "Ez a kérelem már el van bírálva!");
     }
 
-    // Az alapító a jóváhagyással tanár lesz, és az iskola aktív tagja (egyetlen tranzakcióban az iskola állapotával)
-    private void makeFounderTeacher(School school) {
+    // Az iskola, ha létezik és az elvárt állapotban van. Hibák: 404, 409 (a megadott üzenettel)
+    private SchoolData findSchoolWithStatus(Integer id, String expectedStatus, String conflictMessage) {
 
-        User founder = findActiveUser(school.getFounderId());
-        LocalDateTime now = LocalDateTime.now().withNano(0);
-
-        founder.setRole(Role.TEACHER);
-        founder.setSchoolId(school.getId());
-        founder.setUpdatedAt(now);
-        userRepository.save(founder);
-
-        SchoolMember member = memberRepository
-                .findBySchoolIdAndUserId(school.getId(), founder.getId())
-                .orElseGet(SchoolMember::new);
-        member.setSchoolId(school.getId());
-        member.setUserId(founder.getId());
-        member.setRole(Role.TEACHER);
-        member.setFounder(true);
-        member.setStatus(MembershipStatus.ACTIVE);
-        member.setRequestedAt(now);
-        member.setDecidedAt(now);
-        memberRepository.save(member);
-    }
-
-    private School findPendingSchool(Integer id) {
-
-        School school = schoolRepository
-                .findById(id)
-                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+        SchoolData school = schools
+                .find(id)
+                .filter(found -> !found.deleted())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen iskola!"));
 
-        if (!SchoolStatus.PENDING.equalsIgnoreCase(school.getStatusz())) {
-            throw new ApiException(HttpStatus.CONFLICT, null, "Ez a kérelem már el van bírálva!");
+        if (!expectedStatus.equalsIgnoreCase(school.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, null, conflictMessage);
         }
         return school;
     }
 
-    private void requireAdmin(Integer actorId) {
-
-        User actor = findActiveUser(actorId);
-        if (!Role.ADMIN.equals(actor.getRole())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez adminisztrátori jogosultság kell!");
-        }
-    }
-
-    private User findActiveUser(Integer id) {
-
-        if (id == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!");
-        }
-        return userRepository
-                .findById(id)
-                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
-    }
-
-    private SchoolResponse toResponse(School school) {
-
-        return new SchoolResponse(
-                school.getId(),
-                school.getName(),
-                school.getVaros(),
-                school.getIntezmenyTipus(),
-                school.getOmAzonosito(),
-                school.getStatusz(),
-                clubRepository.countBySchoolId(school.getId()),
-                memberRepository.countBySchoolIdAndRoleAndStatus(school.getId(), Role.TEACHER, MembershipStatus.ACTIVE),
-                memberRepository.countBySchoolIdAndRoleAndStatus(school.getId(), Role.STUDENT, MembershipStatus.ACTIVE));
+    private void changeStatus(SchoolData school, String status) {
+        schools.setStatus(school.id(), status, LocalDateTime.now().withNano(0));
     }
 }

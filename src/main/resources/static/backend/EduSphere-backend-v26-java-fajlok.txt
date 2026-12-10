@@ -1,0 +1,1262 @@
+EDUSPHERE – BACK-END v26: admin panel (iskolakérelmek listája, dokumentum letöltése, összesítők, iskola neve a felhasználólistán)
+
+Adatbázis-változás NINCS (nem kell migráció).
+Új fájl = ÚJ, meglévő fájl cseréje = MÓDOSÍTOTT (a teljes fájl tartalmát másold be). A többi fájl változatlan a v25-ből.
+Új végpontok (mind admin, actorId = az admin azonosítója):
+  GET /api/school/requests?actorId=            – az összes alapítási kérelem teljes adatokkal (legújabb elöl)
+  GET /api/school/request/{id}/document?actorId= – az igazoló dokumentum (PDF / PNG / JPG), "X-Content-Type-Options: nosniff" fejléccel
+  GET /api/admin/stats?actorId=                – függő kérelmek, aktív iskolák, felhasználók, szakkörök, tanár nélküli iskolák
+Módosult: GET /api/users – a UserResponse új "schoolName" mezőt kapott (az admin minden felhasználót lát, iskolanévvel).
+Az admin-ellenőrzés (SchoolAccess.requireAdmin) közös: a SchoolService és az új végpontok is ezt használják.
+FIGYELEM: JWT nincs, az actorId a kliens szava – aki ismeri egy admin azonosítóját, a kérelmeket és a dokumentumokat (személyes adat!) lekérheti,
+és elbírálhat. A támadás előtt JWT / Spring Security kell.
+
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/SchoolAccess.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.Role;
+import hu.csongor.demo.entity.School;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+// Közös ellenőrzések az iskolához kötődő műveletekhez (tagság, meghívó): létezik-e az iskola / felhasználó,
+// és az iskola aktív tanára vagy az admin végzi-e a műveletet. Egy helyen van, hogy ne másolódjon a szabály.
+@Component
+public class SchoolAccess {
+
+    private final SchoolMemberRepository memberRepository;
+    private final SchoolRepository schoolRepository;
+    private final UserRepository userRepository;
+
+    public SchoolAccess(
+            SchoolMemberRepository memberRepository,
+            SchoolRepository schoolRepository,
+            UserRepository userRepository) {
+
+        this.memberRepository = memberRepository;
+        this.schoolRepository = schoolRepository;
+        this.userRepository = userRepository;
+    }
+
+    // Az iskola aktív tanára vagy az admin kell. Hibák: 404 (iskola / felhasználó), 403
+    public User requireSchoolTeacher(Integer actorId, Integer schoolId) {
+
+        findActiveSchool(schoolId);
+        User actor = findActiveUser(actorId);
+
+        boolean isAdmin = Role.ADMIN.equals(actor.getRole());
+        boolean isSchoolTeacher = memberRepository.existsBySchoolIdAndUserIdAndRoleAndStatus(
+                schoolId, actorId, Role.TEACHER, MembershipStatus.ACTIVE);
+
+        if (!isAdmin && !isSchoolTeacher) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez az iskola tanára kell lenned!");
+        }
+        return actor;
+    }
+
+    // Csak az admin végezheti. Hibák: 404 (nincs ilyen felhasználó), 403
+    public User requireAdmin(Integer actorId) {
+
+        User actor = findActiveUser(actorId);
+        if (!Role.ADMIN.equals(actor.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez adminisztrátori jogosultság kell!");
+        }
+        return actor;
+    }
+
+    public School findActiveSchool(Integer id) {
+
+        if (id == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "schoolId", "Nincs ilyen iskola!");
+        }
+        return schoolRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "schoolId", "Nincs ilyen iskola!"));
+    }
+
+    public User findActiveUser(Integer id) {
+
+        if (id == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!");
+        }
+        return userRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/SchoolService.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.dto.response.SchoolResponse;
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.Role;
+import hu.csongor.demo.entity.School;
+import hu.csongor.demo.entity.SchoolMember;
+import hu.csongor.demo.entity.SchoolStatus;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.ClubRepository;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.SchoolRequestRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+// Az iskolák listái és az alapítási kérelmek elbírálása (admin). A kérelem beadása a SchoolRequestService-ben van.
+// Jóváhagyáskor a kérelmező tanár és az iskola alapítója lesz.
+@Service
+public class SchoolService {
+
+    private static final int MAX_REASON_LENGTH = 500;
+
+    private final SchoolRepository schoolRepository;
+    private final SchoolRequestRepository requestRepository;
+    private final ClubRepository clubRepository;
+    private final UserRepository userRepository;
+    private final SchoolMemberRepository memberRepository;
+    private final DocumentStorage documentStorage;
+    private final SchoolAccess access;
+
+    public SchoolService(
+            SchoolRepository schoolRepository,
+            SchoolRequestRepository requestRepository,
+            ClubRepository clubRepository,
+            UserRepository userRepository,
+            SchoolMemberRepository memberRepository,
+            DocumentStorage documentStorage,
+            SchoolAccess access) {
+
+        this.schoolRepository = schoolRepository;
+        this.requestRepository = requestRepository;
+        this.clubRepository = clubRepository;
+        this.userRepository = userRepository;
+        this.memberRepository = memberRepository;
+        this.documentStorage = documentStorage;
+        this.access = access;
+    }
+
+    // --- Elbírálás (admin) ---
+
+    // Az alapító tanár lesz és az iskola aktív tagja (alapítóként). Hibák: 403 (nem admin), 404, 409 (már elbírálva)
+    @Transactional
+    public String approveSchool(Integer id, Integer actorId) {
+
+        access.requireAdmin(actorId);
+        School school = findPendingSchool(id);
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+
+        school.setStatusz(SchoolStatus.APPROVED);
+        school.setUpdatedAt(now);
+        schoolRepository.save(school);
+        markDecided(id, now, null);
+
+        if (school.getFounderId() != null) {
+            makeFounderTeacher(school);
+        }
+        return "Az iskola jóváhagyva";
+    }
+
+    // Az indok kötelező, a kérelmező ezt látja. Hibák: 400 (field "reason"), 403 (nem admin), 404, 409 (már elbírálva)
+    @Transactional
+    public String rejectSchool(Integer id, Integer actorId, String reason) {
+
+        access.requireAdmin(actorId);
+        String cleanReason = reason == null ? "" : reason.trim();
+        if (cleanReason.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "reason", "Add meg az elutasítás indokát");
+        }
+        if (cleanReason.length() > MAX_REASON_LENGTH) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "reason", "Az indok legfeljebb " + MAX_REASON_LENGTH + " karakter lehet");
+        }
+
+        School school = findPendingSchool(id);
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+
+        school.setStatusz(SchoolStatus.REJECTED);
+        school.setUpdatedAt(now);
+        schoolRepository.save(school);
+        markDecided(id, now, cleanReason);
+
+        return "Az iskola el lett utasítva";
+    }
+
+    // Az iskola törlése (admin). A feltöltött igazoló dokumentum is törlődik.
+    @Transactional
+    public String torles(Integer id, Integer actorId) {
+
+        access.requireAdmin(actorId);
+        School school = schoolRepository
+                .findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen iskola!"));
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        school.setIsDeleted(true);
+        school.setDeletedAt(now);
+        school.setUpdatedAt(now);
+        schoolRepository.save(school);
+
+        requestRepository.findBySchoolId(id)
+                .ifPresent(details -> documentStorage.delete(details.getDokumentumFajl()));
+        return "Iskola törölve!";
+    }
+
+    // --- Listák (nyilvános adatok) ---
+
+    public List<SchoolResponse> getAllSchools() {
+        return schoolRepository.findByIsDeletedFalse().stream().map(this::toResponse).toList();
+    }
+
+    public List<SchoolResponse> getSchoolsByStatus(String status) {
+        return schoolRepository
+                .findByStatuszIgnoreCaseAndIsDeletedFalse(status)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // --- Segédmetódusok ---
+
+    // Az elbírálás ideje (és elutasításnál az indok) a kérelem részletei között is megjelenik; a régi iskoláknál nincs kérelem-sor
+    private void markDecided(Integer schoolId, LocalDateTime decidedAt, String reason) {
+
+        requestRepository.findBySchoolId(schoolId).ifPresent(details -> {
+            details.setDecidedAt(decidedAt);
+            details.setElutasitasOka(reason);
+            requestRepository.save(details);
+        });
+    }
+
+    // Az alapító a jóváhagyással tanár lesz, és az iskola aktív tagja (egyetlen tranzakcióban az iskola állapotával)
+    private void makeFounderTeacher(School school) {
+
+        User founder = findActiveUser(school.getFounderId());
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+
+        founder.setRole(Role.TEACHER);
+        founder.setSchoolId(school.getId());
+        founder.setUpdatedAt(now);
+        userRepository.save(founder);
+
+        SchoolMember member = memberRepository
+                .findBySchoolIdAndUserId(school.getId(), founder.getId())
+                .orElseGet(SchoolMember::new);
+        member.setSchoolId(school.getId());
+        member.setUserId(founder.getId());
+        member.setRole(Role.TEACHER);
+        member.setFounder(true);
+        member.setStatus(MembershipStatus.ACTIVE);
+        member.setRequestedAt(now);
+        member.setDecidedAt(now);
+        memberRepository.save(member);
+    }
+
+    private School findPendingSchool(Integer id) {
+
+        School school = schoolRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen iskola!"));
+
+        if (!SchoolStatus.PENDING.equalsIgnoreCase(school.getStatusz())) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Ez a kérelem már el van bírálva!");
+        }
+        return school;
+    }
+
+    private User findActiveUser(Integer id) {
+
+        if (id == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!");
+        }
+        return userRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
+    }
+
+    private SchoolResponse toResponse(School school) {
+
+        return new SchoolResponse(
+                school.getId(),
+                school.getName(),
+                school.getVaros(),
+                school.getIntezmenyTipus(),
+                school.getOmAzonosito(),
+                school.getStatusz(),
+                clubRepository.countBySchoolId(school.getId()),
+                memberRepository.countBySchoolIdAndRoleAndStatus(school.getId(), Role.TEACHER, MembershipStatus.ACTIVE),
+                memberRepository.countBySchoolIdAndRoleAndStatus(school.getId(), Role.STUDENT, MembershipStatus.ACTIVE));
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/DocumentStorage.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.exception.ApiException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+
+// Az igazoló dokumentumok tárolása a lemezen. Biztonsági szabályok:
+//   - legfeljebb 5 MB;
+//   - a típust a fájl tartalma (az első bájtok) dönti el, nem a kliens által küldött név vagy típus: csak PDF, PNG, JPEG;
+//   - a lemezen véletlen nevet kap (UUID + a felismert kiterjesztés), így a kliens nem tud útvonalat vagy felülírást kierőszakolni;
+//   - a mappa nem szolgálódik ki közvetlenül (a letöltés csak admin végponton át lesz lehetséges).
+@Component
+public class DocumentStorage {
+
+    private static final long MAX_BYTES = 5L * 1024 * 1024;
+    private static final int MAX_ORIGINAL_NAME_LENGTH = 100;
+    private static final String FIELD = "document";
+
+    private final Path root;
+
+    public DocumentStorage(@Value("${edusphere.upload-dir:uploads/school-documents}") String directory) {
+        this.root = Path.of(directory).toAbsolutePath().normalize();
+    }
+
+    // Hibák: 400 (üres, túl nagy vagy nem engedélyezett típus; field = "document")
+    public StoredDocument store(MultipartFile file) {
+
+        if (file == null || file.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, FIELD, "Tölts fel igazoló dokumentumot");
+        }
+        if (file.getSize() > MAX_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, FIELD, "A fájl legfeljebb 5 MB lehet");
+        }
+
+        String extension = detectExtension(file);
+        String storedName = UUID.randomUUID() + extension;
+
+        try {
+            Files.createDirectories(root);
+            try (InputStream content = file.getInputStream()) {
+                Files.copy(content, root.resolve(storedName));
+            }
+        } catch (IOException exception) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, FIELD, "A fájl mentése nem sikerült");
+        }
+        return new StoredDocument(storedName, cleanOriginalName(file.getOriginalFilename()), file.getSize());
+    }
+
+    // A mentett fájl törlése (visszavonáskor, vagy ha a kérelem mentése közben hiba történt). Nem dob hibát.
+    public void delete(String storedName) {
+
+        if (storedName == null || storedName.isBlank()) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(root.resolve(storedName).normalize());
+        } catch (IOException ignored) {
+            // a maradék fájl nem akadályozza a működést
+        }
+    }
+
+    // A mentett fájl tartalma és típusa (a típus a kiterjesztésből jön, amit mi adtunk a mentéskor). Hiba: 404
+    public DocumentContent load(String storedName) {
+
+        if (storedName == null || storedName.isBlank()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "A dokumentum nem található!");
+        }
+        Path file = root.resolve(storedName).normalize();
+        if (!file.startsWith(root) || !Files.isRegularFile(file)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "A dokumentum nem található!");
+        }
+        try {
+            return new DocumentContent(Files.readAllBytes(file), contentTypeOf(storedName));
+        } catch (IOException exception) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, null, "A dokumentum olvasása nem sikerült");
+        }
+    }
+
+    private String contentTypeOf(String storedName) {
+
+        if (storedName.endsWith(".pdf")) {
+            return "application/pdf";
+        }
+        return storedName.endsWith(".png") ? "image/png" : "image/jpeg";
+    }
+
+    // A fájl első bájtjai alapján: PDF, PNG vagy JPEG, különben 400
+    private String detectExtension(MultipartFile file) {
+
+        byte[] head = new byte[8];
+        int read;
+        try (InputStream content = file.getInputStream()) {
+            read = content.readNBytes(head, 0, head.length);
+        } catch (IOException exception) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, FIELD, "A fájl nem olvasható");
+        }
+
+        if (startsWith(head, read, new int[]{0x25, 0x50, 0x44, 0x46, 0x2D})) {
+            return ".pdf";
+        }
+        if (startsWith(head, read, new int[]{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A})) {
+            return ".png";
+        }
+        if (startsWith(head, read, new int[]{0xFF, 0xD8, 0xFF})) {
+            return ".jpg";
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, FIELD, "Csak PDF, PNG vagy JPG fájl tölthető fel");
+    }
+
+    private boolean startsWith(byte[] head, int read, int[] signature) {
+
+        if (read < signature.length) {
+            return false;
+        }
+        for (int index = 0; index < signature.length; index++) {
+            if ((head[index] & 0xFF) != signature[index]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Csak a megjelenítéshez: útvonal nélküli, ártalmatlan karakterekből álló, rövid név
+    private String cleanOriginalName(String originalName) {
+
+        String name = originalName == null ? "" : originalName;
+        name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
+        name = name.replaceAll("[^\\p{L}\\p{N}._ -]", "_").trim();
+        if (name.isEmpty()) {
+            name = "dokumentum";
+        }
+        return name.length() > MAX_ORIGINAL_NAME_LENGTH ? name.substring(0, MAX_ORIGINAL_NAME_LENGTH) : name;
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/DocumentContent.java (ÚJ) =====
+package hu.csongor.demo.service;
+
+// Egy eltárolt dokumentum tartalma és MIME-típusa (a letöltéshez).
+public record DocumentContent(byte[] content, String contentType) {
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/DocumentDownload.java (ÚJ) =====
+package hu.csongor.demo.service;
+
+// Az adminnak kiadott dokumentum: tartalom, MIME-típus és az eredeti (megjeleníthető) fájlnév.
+public record DocumentDownload(byte[] content, String contentType, String fileName) {
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/SchoolRequestService.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.dto.request.SchoolCreateRequest;
+import hu.csongor.demo.dto.response.SchoolRequestResponse;
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.Role;
+import hu.csongor.demo.entity.School;
+import hu.csongor.demo.entity.SchoolRequest;
+import hu.csongor.demo.entity.SchoolStatus;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.SchoolRequestRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+// Az iskola-alapítási kérelem (diák): beadás igazoló dokumentummal, saját kérelmek listája, visszavonás.
+// Az elbírálás (admin) a SchoolService-ben van. Mindenki diákként regisztrál; jóváhagyáskor a kérelmező tanár lesz.
+@Service
+public class SchoolRequestService {
+
+    private final SchoolRepository schoolRepository;
+    private final SchoolRequestRepository requestRepository;
+    private final SchoolMemberRepository memberRepository;
+    private final UserRepository userRepository;
+    private final SchoolRequestValidator validator;
+    private final DocumentStorage documentStorage;
+    private final SchoolAccess access;
+
+    public SchoolRequestService(
+            SchoolRepository schoolRepository,
+            SchoolRequestRepository requestRepository,
+            SchoolMemberRepository memberRepository,
+            UserRepository userRepository,
+            SchoolRequestValidator validator,
+            DocumentStorage documentStorage,
+            SchoolAccess access) {
+
+        this.schoolRepository = schoolRepository;
+        this.requestRepository = requestRepository;
+        this.memberRepository = memberRepository;
+        this.userRepository = userRepository;
+        this.validator = validator;
+        this.documentStorage = documentStorage;
+        this.access = access;
+    }
+
+    // Hibák: 400 (hibás mező / dokumentum; field), 403 (nem diák), 404, 409 (már tag / függő kérelem / foglalt név vagy OM azonosító)
+    @Transactional
+    public SchoolRequestResponse createRequest(SchoolCreateRequest rawRequest, MultipartFile document) {
+
+        SchoolCreateRequest request = rawRequest.trimmed();
+        validator.validate(request);
+
+        User founder = findActiveUser(request.founderId());
+        requireCanFound(founder);
+        requireUnique(request);
+
+        // A fájlt az adatok ellenőrzése után mentjük; ha a mentés bármi miatt elbukik, a fájlt töröljük
+        StoredDocument stored = documentStorage.store(document);
+        try {
+            return toResponse(saveRequest(request, founder, stored));
+        } catch (RuntimeException exception) {
+            documentStorage.delete(stored.storedName());
+            throw exception;
+        }
+    }
+
+    // A felhasználó saját alapítási kérelmei (a legújabb elöl)
+    public List<SchoolRequestResponse> getFounderRequests(Integer userId) {
+
+        findActiveUser(userId);
+        List<School> schools = schoolRepository.findByFounderIdAndIsDeletedFalseOrderByCreatedAtDesc(userId);
+        Map<Integer, SchoolRequest> details = requestsBySchool(schools);
+
+        return schools.stream()
+                .filter(school -> details.containsKey(school.getId()))
+                .map(school -> toResponse(school, details.get(school.getId())))
+                .toList();
+    }
+
+    // Az összes kérelem a teljes adatokkal (admin), a legújabb elöl. Hibák: 403 (nem admin), 404
+    public List<SchoolRequestResponse> getAllRequests(Integer actorId) {
+
+        access.requireAdmin(actorId);
+        List<School> schools = schoolRepository.findByIsDeletedFalse().stream()
+                .sorted(Comparator.comparing(School::getCreatedAt).reversed())
+                .toList();
+        Map<Integer, SchoolRequest> details = requestsBySchool(schools);
+
+        return schools.stream()
+                .filter(school -> details.containsKey(school.getId()))
+                .map(school -> toResponse(school, details.get(school.getId())))
+                .toList();
+    }
+
+    // Az igazoló dokumentum letöltése (admin). Hibák: 403 (nem admin), 404
+    public DocumentDownload getDocument(Integer schoolId, Integer actorId) {
+
+        access.requireAdmin(actorId);
+        SchoolRequest details = requestRepository
+                .findBySchoolId(schoolId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen kérelem!"));
+
+        DocumentContent stored = documentStorage.load(details.getDokumentumFajl());
+        return new DocumentDownload(stored.content(), stored.contentType(), details.getDokumentumNev());
+    }
+
+    // A saját, még el nem bírált kérelem visszavonása (az iskola és a feltöltött fájl is törlődik).
+    // Hibák: 403 (nem a sajátod), 404, 409 (már elbírált)
+    public void withdraw(Integer schoolId, Integer founderId) {
+
+        School school = schoolRepository
+                .findById(schoolId)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen kérelem!"));
+
+        if (school.getFounderId() == null || !school.getFounderId().equals(founderId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját kérelmedet vonhatod vissza!");
+        }
+        if (!SchoolStatus.PENDING.equalsIgnoreCase(school.getStatusz())) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Csak függő kérelem vonható vissza!");
+        }
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        school.setIsDeleted(true);
+        school.setDeletedAt(now);
+        school.setUpdatedAt(now);
+        schoolRepository.save(school);
+
+        requestRepository.findBySchoolId(schoolId)
+                .ifPresent(details -> documentStorage.delete(details.getDokumentumFajl()));
+    }
+
+    // --- Segédmetódusok ---
+
+    private SchoolRequest saveRequest(SchoolCreateRequest request, User founder, StoredDocument document) {
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+
+        School school = new School();
+        school.setName(request.name());
+        school.setOmAzonosito(request.omAzonosito());
+        school.setIntezmenyTipus(request.intezmenyTipus());
+        school.setVaros(request.varos());
+        school.setStatusz(SchoolStatus.PENDING);
+        school.setFounderId(founder.getId());
+        school.setCreatedAt(now);
+        school.setUpdatedAt(now);
+        school.setIsDeleted(false);
+        School saved = schoolRepository.save(school);
+
+        SchoolRequest details = new SchoolRequest();
+        details.setSchoolId(saved.getId());
+        details.setFenntarto(request.fenntarto());
+        details.setWeboldal(request.weboldal());
+        details.setIranyitoszam(request.iranyitoszam());
+        details.setUtca(request.utca());
+        details.setTitkarsagTelefon(request.titkarsagTelefon());
+        details.setIskolaEmail(request.iskolaEmail());
+        details.setIgazgatoNev(request.igazgatoNev());
+        details.setIgazgatohelyettesNev(request.igazgatohelyettesNev());
+        details.setIgazgatoEmail(request.igazgatoEmail());
+        details.setKerelmezoNev(request.kerelmezoNev());
+        details.setBeosztas(request.beosztas());
+        details.setKerelmezoTelefon(request.kerelmezoTelefon());
+        details.setKerelmezoEmail(request.kerelmezoEmail());
+        details.setDokumentumFajl(document.storedName());
+        details.setDokumentumNev(document.originalName());
+        details.setDokumentumMeret(document.size());
+        details.setConsentAt(now);
+        return requestRepository.save(details);
+    }
+
+    private void requireCanFound(User founder) {
+
+        if (!Role.STUDENT.equals(founder.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Iskolát csak diák hozhat létre kérelemmel!");
+        }
+        if (memberRepository.existsByUserIdAndStatus(founder.getId(), MembershipStatus.ACTIVE)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Már tagja vagy egy iskolának!");
+        }
+        if (memberRepository.existsByUserIdAndStatus(founder.getId(), MembershipStatus.PENDING)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Van függő csatlakozási kérelmed, előbb azt vond vissza!");
+        }
+        if (schoolRepository.existsByFounderIdAndStatuszIgnoreCaseAndIsDeletedFalse(founder.getId(), SchoolStatus.PENDING)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Az előző iskola-kérelmed még elbírálásra vár!");
+        }
+    }
+
+    // Foglalt név vagy OM azonosító: a függő és az elfogadott iskolák között keresünk
+    private void requireUnique(SchoolCreateRequest request) {
+
+        for (String status : List.of(SchoolStatus.PENDING, SchoolStatus.APPROVED)) {
+            if (schoolRepository.existsByNameIgnoreCaseAndStatuszIgnoreCaseAndIsDeletedFalse(request.name(), status)) {
+                throw new ApiException(HttpStatus.CONFLICT, "name", "Már létezik ilyen nevű iskola!");
+            }
+            if (schoolRepository.existsByOmAzonositoAndStatuszIgnoreCaseAndIsDeletedFalse(request.omAzonosito(), status)) {
+                throw new ApiException(HttpStatus.CONFLICT, "omAzonosito", "Ezzel az OM azonosítóval már van iskola vagy kérelem!");
+            }
+        }
+    }
+
+    private Map<Integer, SchoolRequest> requestsBySchool(List<School> schools) {
+
+        List<Integer> ids = schools.stream().map(School::getId).toList();
+        return requestRepository.findBySchoolIdIn(ids).stream()
+                .collect(Collectors.toMap(SchoolRequest::getSchoolId, Function.identity()));
+    }
+
+    private User findActiveUser(Integer id) {
+
+        if (id == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!");
+        }
+        return userRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
+    }
+
+    private SchoolRequestResponse toResponse(SchoolRequest details) {
+
+        School school = schoolRepository.findById(details.getSchoolId()).orElseThrow();
+        return toResponse(school, details);
+    }
+
+    private SchoolRequestResponse toResponse(School school, SchoolRequest details) {
+
+        // A kérelem azonosítója az évszámból és az iskola azonosítójából áll: EDU-K-2026-0142
+        String identifier = String.format("EDU-K-%d-%04d", school.getCreatedAt().getYear(), school.getId());
+
+        return new SchoolRequestResponse(
+                school.getId(),
+                identifier,
+                school.getStatusz(),
+                school.getName(),
+                school.getOmAzonosito(),
+                school.getIntezmenyTipus(),
+                details.getFenntarto(),
+                details.getWeboldal(),
+                details.getIranyitoszam(),
+                school.getVaros(),
+                details.getUtca(),
+                details.getIranyitoszam() + " " + school.getVaros() + ", " + details.getUtca(),
+                details.getTitkarsagTelefon(),
+                details.getIskolaEmail(),
+                details.getIgazgatoNev(),
+                details.getIgazgatohelyettesNev(),
+                details.getIgazgatoEmail(),
+                details.getKerelmezoNev(),
+                details.getBeosztas(),
+                details.getKerelmezoTelefon(),
+                details.getKerelmezoEmail(),
+                details.getDokumentumNev(),
+                details.getDokumentumMeret(),
+                details.getElutasitasOka(),
+                school.getCreatedAt(),
+                details.getDecidedAt());
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/controller/SchoolController.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.controller;
+
+import hu.csongor.demo.dto.request.SchoolCreateRequest;
+import hu.csongor.demo.dto.request.SchoolRejectRequest;
+import hu.csongor.demo.dto.response.SchoolRequestResponse;
+import hu.csongor.demo.dto.response.SchoolResponse;
+import hu.csongor.demo.entity.SchoolStatus;
+import hu.csongor.demo.service.DocumentDownload;
+import hu.csongor.demo.service.SchoolRequestService;
+import hu.csongor.demo.service.SchoolService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+// Az iskolák végpontjai. Hibák JSON-ban: { field, message }.
+@RestController
+@RequestMapping("/api/school")
+public class SchoolController {
+
+    private final SchoolService schoolService;
+    private final SchoolRequestService requestService;
+
+    public SchoolController(
+            SchoolService schoolService,
+            SchoolRequestService requestService) {
+
+        this.schoolService = schoolService;
+        this.requestService = requestService;
+    }
+
+    // Iskola alapítási kérelem (diák), multipart: "data" = JSON (SchoolCreateRequest), "document" = az igazoló fájl.
+    // Siker: 201 + a kérelem. Hiba: 400 / 403 / 404 / 409
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<SchoolRequestResponse> createSchool(
+            @RequestPart("data") SchoolCreateRequest request,
+            @RequestPart("document") MultipartFile document) {
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(requestService.createRequest(request, document));
+    }
+
+    // A felhasználó saját alapítási kérelmei, a legújabb elöl
+    @GetMapping("/founder/{userId}")
+    public List<SchoolRequestResponse> getFounderRequests(@PathVariable Integer userId) {
+        return requestService.getFounderRequests(userId);
+    }
+
+    // Az összes alapítási kérelem teljes adatokkal (csak admin, actorId). Hiba: 403 / 404
+    @GetMapping("/requests")
+    public List<SchoolRequestResponse> getAllRequests(@RequestParam Integer actorId) {
+        return requestService.getAllRequests(actorId);
+    }
+
+    // Az igazoló dokumentum (csak admin). A böngésző megnyitja, nem futtatja: a típus rögzített, és nosniff van beállítva.
+    @GetMapping("/request/{id}/document")
+    public ResponseEntity<byte[]> getDocument(@PathVariable Integer id, @RequestParam Integer actorId) {
+
+        DocumentDownload document = requestService.getDocument(id, actorId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(document.contentType()))
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline().filename(document.fileName()).build().toString())
+                .body(document.content());
+    }
+
+    // A saját, függő kérelem visszavonása. Siker: 204. Hiba: 403 / 404 / 409
+    @DeleteMapping("/request/{id}")
+    public ResponseEntity<Void> withdrawRequest(@PathVariable Integer id, @RequestParam Integer founderId) {
+        requestService.withdraw(id, founderId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public List<SchoolResponse> getAllSchools() {
+        return schoolService.getAllSchools();
+    }
+
+    @GetMapping("/PENDING")
+    public List<SchoolResponse> getAllSchoolsPending() {
+        return schoolService.getSchoolsByStatus(SchoolStatus.PENDING);
+    }
+
+    @GetMapping("/APPROVED")
+    public List<SchoolResponse> getAllSchoolsApproved() {
+        return schoolService.getSchoolsByStatus(SchoolStatus.APPROVED);
+    }
+
+    @GetMapping("/REJECTED")
+    public List<SchoolResponse> getAllSchoolsRejected() {
+        return schoolService.getSchoolsByStatus(SchoolStatus.REJECTED);
+    }
+
+    // Az admin elbírálja a kérelmet. Hiba: 403 (nem admin), 404, 409 (már elbírálva)
+    @PutMapping("/{id}/approve")
+    public String approveSchool(@PathVariable Integer id, @RequestParam Integer actorId) {
+        return schoolService.approveSchool(id, actorId);
+    }
+
+    // Törzs: { "reason": "..." } – az indok kötelező (400, field = reason)
+    @PutMapping("/{id}/reject")
+    public String rejectSchool(
+            @PathVariable Integer id,
+            @RequestParam Integer actorId,
+            @RequestBody SchoolRejectRequest request) {
+
+        return schoolService.rejectSchool(id, actorId, request.reason());
+    }
+
+    // Csak admin (actorId). Hiba: 403 / 404
+    @DeleteMapping("/{id}")
+    public String torles(@PathVariable Integer id, @RequestParam Integer actorId) {
+        return schoolService.torles(id, actorId);
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/dto/response/AdminStatsResponse.java (ÚJ) =====
+package hu.csongor.demo.dto.response;
+
+import java.util.List;
+
+// Az admin dashboard számai.
+//   schoolsWithoutTeacher – a jóváhagyott iskolák, ahol nincs aktív tanár (a dashboard figyelmeztetéséhez)
+public record AdminStatsResponse(
+        long pendingRequests,
+        long activeSchools,
+        long users,
+        long clubs,
+        List<SchoolResponse> schoolsWithoutTeacher) {
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/AdminService.java (ÚJ) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.dto.response.AdminStatsResponse;
+import hu.csongor.demo.dto.response.SchoolResponse;
+import hu.csongor.demo.entity.SchoolStatus;
+import hu.csongor.demo.repository.ClubRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+// Az admin dashboard adatai. Csak admin kérheti.
+@Service
+public class AdminService {
+
+    private final SchoolAccess access;
+    private final SchoolService schoolService;
+    private final SchoolRepository schoolRepository;
+    private final UserRepository userRepository;
+    private final ClubRepository clubRepository;
+
+    public AdminService(
+            SchoolAccess access,
+            SchoolService schoolService,
+            SchoolRepository schoolRepository,
+            UserRepository userRepository,
+            ClubRepository clubRepository) {
+
+        this.access = access;
+        this.schoolService = schoolService;
+        this.schoolRepository = schoolRepository;
+        this.userRepository = userRepository;
+        this.clubRepository = clubRepository;
+    }
+
+    // Hibák: 403 (nem admin), 404
+    public AdminStatsResponse getStats(Integer actorId) {
+
+        access.requireAdmin(actorId);
+
+        List<SchoolResponse> approved = schoolService.getSchoolsByStatus(SchoolStatus.APPROVED);
+        List<SchoolResponse> withoutTeacher = approved.stream()
+                .filter(school -> school.tanarokSzama() == 0)
+                .toList();
+
+        return new AdminStatsResponse(
+                schoolRepository.findByStatuszIgnoreCaseAndIsDeletedFalse(SchoolStatus.PENDING).size(),
+                approved.size(),
+                userRepository.findByIsDeleted(false).size(),
+                clubRepository.findByDeletedFalse().size(),
+                withoutTeacher);
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/controller/AdminController.java (ÚJ) =====
+package hu.csongor.demo.controller;
+
+import hu.csongor.demo.dto.response.AdminStatsResponse;
+import hu.csongor.demo.service.AdminService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+// Az admin felület közös adatai. Az actorId az admin azonosítója (JWT híján a kliens szava).
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final AdminService adminService;
+
+    public AdminController(AdminService adminService) {
+        this.adminService = adminService;
+    }
+
+    // Hiba: 403 (nem admin), 404
+    @GetMapping("/stats")
+    public AdminStatsResponse getStats(@RequestParam Integer actorId) {
+        return adminService.getStats(actorId);
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/dto/response/UserResponse.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.dto.response;
+
+import java.time.LocalDateTime;
+
+// A felhasználó adatai a tanári felhasználókezelő oldalnak (jelszót soha nem tartalmaz).
+//   role   – "DIAK", "TANAR" vagy "SUPERADMIN"
+//   banned – tiltott-e a fiók
+//   founder – az iskola alapítója-e (őt csak az admin kezelheti)
+//   schoolName – az iskola neve; null, ha nincs iskolája
+public class UserResponse {
+
+    private final Integer id;
+    private final String name;
+    private final String email;
+    private final String role;
+    private final boolean banned;
+    private final boolean founder;
+    private final String schoolName;
+    private final LocalDateTime createdAt;
+
+    public UserResponse(
+            Integer id,
+            String name,
+            String email,
+            String role,
+            boolean banned,
+            boolean founder,
+            String schoolName,
+            LocalDateTime createdAt) {
+
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.role = role;
+        this.banned = banned;
+        this.founder = founder;
+        this.schoolName = schoolName;
+        this.createdAt = createdAt;
+    }
+
+    public Integer getId() { return id; }
+    public String getName() { return name; }
+    public String getEmail() { return email; }
+    public String getRole() { return role; }
+    public boolean isBanned() { return banned; }
+    public boolean isFounder() { return founder; }
+    public String getSchoolName() { return schoolName; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/UserService.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.dto.response.UserResponse;
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.School;
+import hu.csongor.demo.entity.SchoolMember;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.ClubRepository;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class UserService {
+
+    private static final String STUDENT = "DIAK";
+    private static final String TEACHER = "TANAR";
+    private static final String ADMIN = "SUPERADMIN";
+
+    private final UserRepository userRepository;
+    private final ClubRepository clubRepository;
+    private final SchoolMemberRepository memberRepository;
+    private final SchoolRepository schoolRepository;
+
+    public UserService(
+            UserRepository userRepository,
+            ClubRepository clubRepository,
+            SchoolMemberRepository memberRepository,
+            SchoolRepository schoolRepository) {
+
+        this.userRepository = userRepository;
+        this.clubRepository = clubRepository;
+        this.memberRepository = memberRepository;
+        this.schoolRepository = schoolRepository;
+    }
+
+    // --- Lista (csak tanár / admin kérheti) ---
+
+    // A tanár csak a saját iskolájának felhasználóit látja (iskola nélküli tanár: üres lista), az admin mindenkit
+    public List<UserResponse> getUsers(Integer actorId) {
+
+        User actor = requireManager(actorId);
+
+        List<User> users = ADMIN.equals(actor.getRole())
+                ? userRepository.findByIsDeleted(false)
+                : actor.getSchoolId() == null
+                        ? List.of()
+                        : userRepository.findBySchoolIdAndIsDeleted(actor.getSchoolId(), false);
+
+        Set<Integer> founderIds = founderIdsOf(users);
+        Map<Integer, String> schoolNames = schoolNamesOf(users);
+        return users
+                .stream()
+                .map(user -> toResponse(user, founderIds.contains(user.getId()), schoolNames))
+                .toList();
+    }
+
+    // --- Műveletek: mindegyiknél az actorId a műveletet végző tanár ---
+
+    public UserResponse tiltas(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+        user.setIsBanned(true);
+        return save(user);
+    }
+
+    public UserResponse feloldas(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+        user.setIsBanned(false);
+        return save(user);
+    }
+
+    public UserResponse tanarraTesz(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+
+        if (!STUDENT.equals(user.getRole())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak diákot lehet tanárrá tenni!");
+        }
+        user.setRole(TEACHER);
+        syncMembershipRole(user, TEACHER);
+        return save(user);
+    }
+
+    public UserResponse diakkaTesz(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+
+        if (!TEACHER.equals(user.getRole())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak tanárt lehet diákká tenni!");
+        }
+        requireNoClubs(user);
+        user.setRole(STUDENT);
+        syncMembershipRole(user, STUDENT);
+        return save(user);
+    }
+
+    public void torles(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+
+        requireNoClubs(user);
+        user.setIsDeleted(true);
+        user.setDeletedAt(LocalDateTime.now().withNano(0));
+        userRepository.save(user);
+        memberRepository.deleteAll(memberRepository.findByUserIdOrderByRequestedAtDesc(user.getId()));
+    }
+
+    public Map<String, Object> getStats() {
+
+        Map<String, Object> stats = new HashMap<>();
+
+        stats.put("osszes", userRepository.count());
+        stats.put("diakok", userRepository.countByRole(STUDENT));
+        stats.put("tanarok", userRepository.countByRole(TEACHER));
+        stats.put("tiltott", userRepository.countByIsBanned(true));
+
+        return stats;
+    }
+
+    // --- Közös ellenőrzések ---
+
+    // Csak tanár vagy admin kezelhet felhasználókat
+    private User requireManager(Integer actorId) {
+
+        User actor = userRepository
+                .findById(actorId == null ? -1 : actorId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
+
+        if (!TEACHER.equals(actor.getRole()) && !ADMIN.equals(actor.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez a művelethez tanári jogosultság kell!");
+        }
+        return actor;
+    }
+
+    // A kezelhető felhasználó: létezik, nem a művelet végzője, admint csak admin módosíthat,
+    // a tanár csak a saját iskolájának tagját kezelheti, az alapítót pedig csak az admin
+    private User findManageableUser(Integer id, Integer actorId) {
+
+        User actor = requireManager(actorId);
+
+        if (actor.getId().equals(id)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, null, "Saját magadon nem hajthatod végre ezt a műveletet!");
+        }
+
+        User user = userRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Felhasználó nem található!"));
+
+        if (ADMIN.equals(user.getRole()) && !ADMIN.equals(actor.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Admin fiókját csak admin módosíthatja!");
+        }
+        if (!ADMIN.equals(actor.getRole())) {
+            boolean sameSchool = actor.getSchoolId() != null && actor.getSchoolId().equals(user.getSchoolId());
+            if (!sameSchool) {
+                throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját iskolád tagjait kezelheted!");
+            }
+            if (isFounder(user)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, null, "Az alapítót csak az admin kezelheti!");
+            }
+        }
+        return user;
+    }
+
+    // A tagság szerepe a user.role tükre: a kettőt együtt kell tartani
+    private void syncMembershipRole(User user, String role) {
+
+        if (user.getSchoolId() == null) {
+            return;
+        }
+        memberRepository
+                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
+                .ifPresent(member -> {
+                    member.setRole(role);
+                    memberRepository.save(member);
+                });
+    }
+
+    private boolean isFounder(User user) {
+
+        return user.getSchoolId() != null && memberRepository
+                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
+                .map(member -> Boolean.TRUE.equals(member.getFounder()))
+                .orElse(false);
+    }
+
+    // Az adott felhasználók közül kik az iskolájuk alapítói
+    private Set<Integer> founderIdsOf(List<User> users) {
+
+        return users.stream()
+                .map(User::getSchoolId)
+                .filter(id -> id != null)
+                .distinct()
+                .flatMap(schoolId -> memberRepository.findBySchoolIdAndStatus(schoolId, MembershipStatus.ACTIVE).stream())
+                .filter(member -> Boolean.TRUE.equals(member.getFounder()))
+                .map(SchoolMember::getUserId)
+                .collect(Collectors.toSet());
+    }
+
+    // A szakkörrel rendelkező tanár nem válhat diákká és nem törölhető (a szakkörei árván maradnának)
+    private void requireNoClubs(User user) {
+
+        if (!clubRepository.findByTeacherIdAndDeletedFalse(user.getId()).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "A tanárnak még vannak szakkörei, előbb töröld őket!");
+        }
+    }
+
+    // Az adott felhasználók iskolái: azonosító -> név (egy lekérdezés, nem felhasználónként egy)
+    private Map<Integer, String> schoolNamesOf(List<User> users) {
+
+        Set<Integer> schoolIds = users.stream()
+                .map(User::getSchoolId)
+                .filter(id -> id != null)
+                .collect(Collectors.toSet());
+        return schoolRepository.findAllById(schoolIds).stream()
+                .collect(Collectors.toMap(School::getId, School::getName));
+    }
+
+    private UserResponse save(User user) {
+
+        user.setUpdatedAt(LocalDateTime.now().withNano(0));
+        return toResponse(userRepository.save(user), isFounder(user), schoolNamesOf(List.of(user)));
+    }
+
+    private UserResponse toResponse(User user, boolean founder, Map<Integer, String> schoolNames) {
+
+        return new UserResponse(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getRole(),
+                Boolean.TRUE.equals(user.getIsBanned()),
+                founder,
+                schoolNames.get(user.getSchoolId()),
+                user.getCreatedAt());
+    }
+}

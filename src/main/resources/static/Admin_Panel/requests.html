@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iskolakérelmek – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-requests.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <!-- Közös keret: a tartalmukat a Shared/js/shell.js tölti fel -->
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="admin-page" id="admin-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Iskolakérelmek</h1>
+            <p class="page-header__text" id="requests-summary" aria-live="polite">&nbsp;</p>
+          </div>
+        </header>
+
+        <p class="feedback" id="requests-feedback" role="status" hidden></p>
+
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <!-- data-mode: telefonon vagy a lista, vagy a részletek látszik -->
+        <div class="requests-layout" id="requests-layout" data-mode="list">
+
+          <section class="card request-column" aria-label="Kérelmek listája">
+            <div class="admin-chips" id="status-tabs" role="group" aria-label="Szűrés állapot szerint">
+              <button class="chip" type="button" data-status="PENDING" aria-pressed="true">Függő <span data-count></span></button>
+              <button class="chip" type="button" data-status="APPROVED" aria-pressed="false">Elfogadva <span data-count></span></button>
+              <button class="chip" type="button" data-status="REJECTED" aria-pressed="false">Elutasítva <span data-count></span></button>
+            </div>
+            <p class="empty-state" id="list-empty" hidden></p>
+            <ul class="request-items" id="request-items"></ul>
+          </section>
+
+          <section class="card request-detail" id="request-detail" aria-label="A kérelem részletei" tabindex="-1">
+            <button class="btn btn--small btn--outline request-detail__back" id="detail-back" type="button">← Vissza a listához</button>
+            <p class="empty-state" id="detail-empty">Válassz ki egy kérelmet a listából.</p>
+
+            <div id="detail-content" hidden>
+              <div class="request-detail__head">
+                <div>
+                  <h2 class="request-detail__title" id="detail-title"></h2>
+                  <p class="request-detail__sub" id="detail-sub"></p>
+                </div>
+                <span class="status-pill" id="detail-state"></span>
+              </div>
+
+              <div id="detail-sections"></div>
+
+              <!-- Igazoló dokumentum -->
+              <section class="detail-section" aria-labelledby="doc-title">
+                <h3 class="detail-section__title" id="doc-title">Igazoló dokumentum</h3>
+                <div class="doc-row">
+                  <div class="doc-row__text">
+                    <strong data-doc-name></strong>
+                    <span class="doc-row__meta" data-doc-size></span>
+                  </div>
+                  <button class="btn btn--small btn--outline" id="doc-open" type="button">Megnyitás</button>
+                </div>
+                <p class="feedback feedback--error" id="doc-error" role="alert" hidden></p>
+              </section>
+
+              <!-- Ellenőrzőlista: csak segédeszköz az adminnak, nem kerül a szerverre -->
+              <section class="detail-section" id="checklist-section" aria-labelledby="check-title">
+                <h3 class="detail-section__title" id="check-title">Ellenőrzőlista</h3>
+                <ul class="checklist" id="checklist"></ul>
+              </section>
+
+              <!-- Döntés: csak függő kérelemnél -->
+              <section class="detail-section decision" id="decision" aria-labelledby="decision-title">
+                <h3 class="detail-section__title" id="decision-title">Döntés</h3>
+                <div class="reason-field">
+                  <label class="reason-field__label" for="reject-reason">Elutasítás indoka (elutasításnál kötelező)</label>
+                  <textarea class="reason-field__textarea" id="reject-reason" rows="3" maxlength="500" aria-describedby="reject-hint reject-error"></textarea>
+                  <p class="reason-field__hint" id="reject-hint">A kérelmező ezt az indokot látni fogja. Legfeljebb 500 karakter.</p>
+                  <p class="reason-field__error" id="reject-error" role="alert" hidden></p>
+                </div>
+                <div class="decision__buttons">
+                  <button class="btn btn--small btn--danger" id="reject-button" type="button">Elutasítás</button>
+                  <button class="btn btn--small btn--action" id="accept-button" type="button">Elfogadás és tanári rang megadása</button>
+                </div>
+              </section>
+
+              <!-- Már elbírált kérelem -->
+              <section class="detail-section decided" id="decided" aria-labelledby="decided-title" hidden>
+                <h3 class="detail-section__title" id="decided-title">Elbírálva</h3>
+                <p id="decided-text"></p>
+                <p class="decided__reason" id="decided-reason" hidden></p>
+              </section>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <dialog class="confirm-dialog" id="accept-dialog" aria-labelledby="accept-dialog-title">
+    <h2 class="confirm-dialog__title" id="accept-dialog-title">Elfogadod a kérelmet?</h2>
+    <p class="confirm-dialog__text" id="accept-dialog-text"></p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--small btn--outline" id="accept-abort" type="button">Mégsem</button>
+      <button class="btn btn--small btn--action" id="accept-confirm" type="button">Elfogadom</button>
+    </div>
+  </dialog>
+
+  <template id="request-item-template">
+    <li>
+      <button class="request-item" type="button" data-select>
+        <span class="request-item__top">
+          <strong class="request-item__name" data-name></strong>
+          <span class="request-item__time" data-time></span>
+        </span>
+        <span class="request-item__meta" data-meta></span>
+      </button>
+    </li>
+  </template>
+
+  <template id="detail-section-template">
+    <section class="detail-section">
+      <h3 class="detail-section__title" data-title></h3>
+      <dl class="detail-fields" data-fields></dl>
+    </section>
+  </template>
+
+  <template id="detail-field-template">
+    <div class="detail-field">
+      <dt data-label></dt>
+      <dd data-value></dd>
+    </div>
+  </template>
+
+  <template id="check-item-template">
+    <li class="checklist__item">
+      <label><input type="checkbox"> <span data-text></span></label>
+    </li>
+  </template>
+
+  <script type="module" src="js/requests.js"></script>
+</body>
+</html>

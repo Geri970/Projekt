@@ -15,7 +15,6 @@ import { getShellCounters } from './shell-api.js';
 // page: az oldal kulcsa a paths.js-ben (amíg nincs ott, a pont "hamarosan" állapotú)
 // tab: megjelenik-e a telefonos alsó menüben (tabLabel: rövidebb felirat ott)
 // counter: melyik számláló jelenik meg mellette
-// TODO: az admin felület menüje a saját oldalaival együtt kerül ide.
 const STUDENT_NAV = [
   { key: 'home', label: 'Főoldal', icon: 'home', page: 'studentHome', tab: true },
   { key: 'clubs', label: 'Szakkörök', icon: 'book', page: 'studentClubs', tab: true },
@@ -38,17 +37,29 @@ const TEACHER_NAV = [
   { key: 'profile', label: 'Profil', icon: 'user', page: 'teacherProfile', tab: true },
 ];
 
+// Admin menü (Figma: Sidebar, role=admin). A "Napló" az oldala elkészültéig "hamarosan" állapotú.
+// logout: a telefonos alsó menüben "Kilépés" gomb (az adminnak nincs Profil oldala, ahová a kilépés elférne).
+const ADMIN_NAV = [
+  { key: 'dashboard', label: 'Dashboard', icon: 'grid', page: 'adminDashboard', tab: true },
+  { key: 'requests', label: 'Iskolakérelmek', tabLabel: 'Kérelmek', icon: 'clipboard', page: 'adminRequests', tab: true, counter: 'pendingRequests' },
+  { key: 'schools', label: 'Iskolák', icon: 'school', page: 'adminSchools', tab: true, counter: 'schoolAlerts' },
+  { key: 'users', label: 'Felhasználók', icon: 'users', page: 'adminUsers', tab: true },
+  { key: 'log', label: 'Napló', icon: 'clipboard', page: 'adminLog' },
+  { key: 'security', label: 'Biztonság', icon: 'shield-check', page: 'adminSecurity' },
+  { key: 'logout', label: 'Kilépés', icon: 'logout', tab: true, tabOnly: true, logout: true },
+];
+
 // A márkajelre és a profilra kattintva ide kerül a felhasználó (a menü page-kulcsaival egyezik)
 const SHELL_LINKS_BY_ROLE = {
   DIAK: { home: 'studentHome', messages: 'studentMessages', profile: 'studentProfile' },
   TANAR: { home: 'teacherDashboard', messages: 'teacherMessages', profile: 'teacherProfile' },
-  SUPERADMIN: { home: 'studentHome', messages: 'studentMessages', profile: 'studentProfile' }, // TODO: admin
+  SUPERADMIN: { home: 'adminDashboard', messages: 'adminMessages', profile: 'adminSecurity' }, // az utóbbi kettő még nem létezik: "hamarosan"
 };
 
 const NAV_BY_ROLE = {
   DIAK: STUDENT_NAV,
   TANAR: TEACHER_NAV,
-  SUPERADMIN: STUDENT_NAV, // TODO: saját admin menü
+  SUPERADMIN: ADMIN_NAV,
 };
 
 const ROLE_LABELS = {
@@ -83,7 +94,7 @@ function icon(name, extraClass = '') {
 }
 
 function buildSidebar(navItems, activeKey, links) {
-  const navLinks = navItems.map((item) => `
+  const navLinks = navItems.filter((item) => !item.tabOnly).map((item) => `
       <a class="nav-link${item.highlighted ? ' nav-link--highlighted' : ''}" data-page-link="${item.page}"${currentAttribute(item, activeKey)}>
         ${icon(item.icon)}
         <span class="nav-link__label">${item.label}</span>
@@ -150,7 +161,7 @@ function buildTopbar(searchPlaceholder, links) {
 }
 
 function buildTabbar(navItems, activeKey) {
-  const tabs = navItems.filter((item) => item.tab).map((item) => `
+ const tabs = navItems.filter((item) => item.tab).map((item) => item.logout ? buildLogoutTab(item) : `
       <a class="tab" data-page-link="${item.page}"${currentAttribute(item, activeKey)}>
         <span class="tab__icon">
           ${icon(item.icon)}
@@ -160,6 +171,14 @@ function buildTabbar(navItems, activeKey) {
       </a>`).join('');
 
   return `<div class="tabbar__list">${tabs}</div>`;
+}
+
+function buildLogoutTab(item) {
+  return `
+      <button class="tab" type="button" data-logout>
+        <span class="tab__icon">${icon(item.icon)}</span>
+        <span>${item.label}</span>
+      </button>`;
 }
 
 // aria-current jelzi a képernyőolvasónak (és a CSS-nek), melyik az aktuális oldal
@@ -182,7 +201,7 @@ function fillUserDetails(user) {
 }
 
 function initLogoutButton() {
-  document.querySelector('[data-logout]').addEventListener('click', logOut);
+  document.querySelectorAll('[data-logout]').forEach((button) => button.addEventListener('click', logOut));
 }
 
 // A keresőmező nem szűr maga: "shell:search" eseményt küld, amit az oldal tetszése szerint kezel.
@@ -211,7 +230,7 @@ function initSearch() {
 async function loadCounters(user) {
   let counters;
   try {
-    counters = await getShellCounters(user.id);
+    counters = await getShellCounters(user);
   } catch (error) {
     return; // a számlálók nem létfontosságúak
   }

@@ -112,38 +112,6 @@
 
 .teacher-page [hidden] { display: none !important; }
 
-/* --- Fejléc gombjai: telefonon az oldalfejléc alatt, teljes szélességben sorba törve --- */
-.page-header {
-  flex-wrap: wrap;
-}
-
-.page-header__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-}
-
-.page-header__actions .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.page-header__actions .icon {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.4;
-}
-
-@media (min-width: 900px) {
-  .page-header__actions {
-    width: auto;
-    margin-left: auto;
-    justify-content: flex-end;
-  }
-}
-
 /* --- Nézetváltó (fülek) --- */
 .view-tabs {
   display: flex;

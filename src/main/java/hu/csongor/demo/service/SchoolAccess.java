@@ -46,6 +46,16 @@ public class SchoolAccess {
         return actor;
     }
 
+    // Csak az admin végezheti. Hibák: 404 (nincs ilyen felhasználó), 403
+    public User requireAdmin(Integer actorId) {
+
+        User actor = findActiveUser(actorId);
+        if (!Role.ADMIN.equals(actor.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez adminisztrátori jogosultság kell!");
+        }
+        return actor;
+    }
+
     public School findActiveSchool(Integer id) {
 
         if (id == null) {

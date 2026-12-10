@@ -239,4 +239,6 @@ function bindEvents() {
 
 // --- Indítás (a fájl végén, hogy minden fenti érték már létezzen) ---
 
-start();
+if (user !== null) {
+  start();
+}

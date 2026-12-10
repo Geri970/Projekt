@@ -1,0 +1,64 @@
+/* ==========================================================================
+   admin.css – az admin felület közös elemei (oldalelrendezés, szűrőgombok, csempék, panelek).
+   A kártya, csempe, pirula, gomb, visszajelzés és az üres állapot a Shared/css/components.css-ből jön.
+   Mobile-first: az alap a telefonos nézet.
+   ========================================================================== */
+
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A [hidden] attribútum a lenti display szabályok mellett is érvényes marad */
+.admin-page [hidden] { display: none !important; }
+
+.admin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Művelet közben letiltott gombok */
+.admin-page .btn:disabled,
+.confirm-dialog .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.feedback--error[hidden] { display: none; }
+
+/* --- Indok mező (elutasítás, felfüggesztés, tiltás, rangmegvonás) --- */
+.reason-field { display: flex; flex-direction: column; gap: 6px; }
+.reason-field__label { font-size: 0.8125rem; font-weight: 600; }
+
+.reason-field__textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--color-divider);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.reason-field__textarea[aria-invalid="true"] { border-color: var(--color-status-danger-text); }
+.reason-field__hint { font-size: 0.75rem; color: var(--color-text-muted); }
+.reason-field__error { font-size: 0.8125rem; font-weight: 600; color: var(--color-status-danger-text); }
+.reason-field [hidden] { display: none; }
+
+@media (min-width: 900px) {
+  .admin-page { gap: 18px; }
+}
+
+/* Figyelmeztető megjegyzés a megerősítő ablakban (pl. az alapító rangjának megvonása) */
+.confirm-dialog__note {
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--color-status-warning-text);
+  background: var(--color-status-warning-bg);
+  border-radius: 10px;
+}
+
+.confirm-dialog__note[hidden] { display: none; }

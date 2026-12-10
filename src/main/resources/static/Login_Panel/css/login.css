@@ -126,7 +126,7 @@
   display: none;
 }
 
-/* --- Lábléc: biztonsági felirat + admin belépés link --- */
+/* --- Lábléc: biztonsági felirat --- */
 .auth-footer {
   display: flex;
   flex-direction: column;
@@ -139,30 +139,6 @@
 
 .auth-footer .secure-note {
   margin-top: 0;
-}
-
-.auth-footer__separator {
-  display: none;
-  color: var(--color-border);
-}
-
-.auth-footer__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-.auth-footer__link:hover {
-  text-decoration: underline;
-}
-
-.auth-footer__link .icon {
-  width: 15px;
-  height: 15px;
 }
 
 /* ===== Asztali nézet (900px-től) ===== */
@@ -323,13 +299,5 @@
     flex-direction: row;
     justify-content: center;
     margin-top: 20px;
-  }
-
-  .auth-footer__separator {
-    display: inline;
-  }
-
-  .auth-footer__link {
-    font-size: 0.8125rem;
   }
 }

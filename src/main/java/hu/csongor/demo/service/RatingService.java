@@ -4,6 +4,7 @@ import hu.csongor.demo.dto.response.RatingResponse;
 import hu.csongor.demo.entity.ApplicationStatus;
 import hu.csongor.demo.entity.Club;
 import hu.csongor.demo.entity.Rating;
+import hu.csongor.demo.entity.Role;
 import hu.csongor.demo.entity.User;
 import hu.csongor.demo.dto.request.RatingRequest;
 import hu.csongor.demo.exception.ApiException;
@@ -163,8 +164,10 @@ public class RatingService {
 
         return osszeg / ratings.size();
     }
+    // Az értékelést a gazdája vagy az admin törölheti. Hiba: 403
     public String torles(
-            Integer id){
+            Integer id,
+            Integer actorId){
 
         Rating rating = ratingRepository
                 .findById(id)
@@ -172,6 +175,13 @@ public class RatingService {
 
         if(rating == null){
             return "Nincs ilyen értékelés!";
+        }
+
+        User actor = userRepository.findById(actorId).orElse(null);
+        boolean allowed = rating.getUserId().equals(actorId)
+                || (actor != null && Role.ADMIN.equals(actor.getRole()));
+        if (!allowed) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját értékelésedet törölheted!");
         }
 
         rating.setIsDeleted(true);

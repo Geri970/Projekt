@@ -1,42 +1,33 @@
 package hu.csongor.demo.service;
 
 import hu.csongor.demo.dto.response.UserResponse;
-import hu.csongor.demo.entity.MembershipStatus;
-import hu.csongor.demo.entity.SchoolMember;
-import hu.csongor.demo.entity.User;
+import hu.csongor.demo.entity.AuditAction;
+import hu.csongor.demo.entity.Role;
 import hu.csongor.demo.exception.ApiException;
-import hu.csongor.demo.repository.ClubRepository;
-import hu.csongor.demo.repository.SchoolMemberRepository;
-import hu.csongor.demo.repository.UserRepository;
+import hu.csongor.demo.procedure.UserData;
+import hu.csongor.demo.procedure.UserProcedures;
+import hu.csongor.demo.procedure.UserStats;
+import hu.csongor.demo.procedure.UserSummary;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class UserService {
 
-    private static final String STUDENT = "DIAK";
-    private static final String TEACHER = "TANAR";
-    private static final String ADMIN = "SUPERADMIN";
+    private final UserProcedures users;
+    private final ActiveUsers activeUsers;
+    private final AuditService audit;
 
-    private final UserRepository userRepository;
-    private final ClubRepository clubRepository;
-    private final SchoolMemberRepository memberRepository;
+    public UserService(UserProcedures users, ActiveUsers activeUsers, AuditService audit) {
 
-    public UserService(
-            UserRepository userRepository,
-            ClubRepository clubRepository,
-            SchoolMemberRepository memberRepository) {
-
-        this.userRepository = userRepository;
-        this.clubRepository = clubRepository;
-        this.memberRepository = memberRepository;
+        this.users = users;
+        this.activeUsers = activeUsers;
+        this.audit = audit;
     }
 
     // --- Lista (csak tanár / admin kérheti) ---
@@ -44,188 +35,182 @@ public class UserService {
     // A tanár csak a saját iskolájának felhasználóit látja (iskola nélküli tanár: üres lista), az admin mindenkit
     public List<UserResponse> getUsers(Integer actorId) {
 
-        User actor = requireManager(actorId);
+        UserData actor = requireManager(actorId);
 
-        List<User> users = ADMIN.equals(actor.getRole())
-                ? userRepository.findByIsDeleted(false)
-                : actor.getSchoolId() == null
+        List<UserSummary> found = Role.ADMIN.equals(actor.role())
+                ? users.listAll()
+                : actor.schoolId() == null
                 ? List.of()
-                : userRepository.findBySchoolIdAndIsDeleted(actor.getSchoolId(), false);
+                : users.listBySchool(actor.schoolId());
 
-        Set<Integer> founderIds = founderIdsOf(users);
-        return users
-                .stream()
-                .map(user -> toResponse(user, founderIds.contains(user.getId())))
-                .toList();
+        return found.stream().map(this::toResponse).toList();
     }
 
     // --- Műveletek: mindegyiknél az actorId a műveletet végző tanár ---
 
-    public UserResponse tiltas(Integer id, Integer actorId) {
+    // Az admin tiltásához / rangmegvonásához indok kell (a napló rögzíti); a tanárnál az indok elhagyható.
+    // Hibák: 400 (field "reason", saját fiók, rossz szerepkör), 403, 404, 409
 
-        User user = findManageableUser(id, actorId);
-        user.setIsBanned(true);
-        return save(user);
+    @Transactional
+    public UserResponse tiltas(Integer id, Integer actorId, String reason) {
+
+        UserData actor = requireManager(actorId);
+        String cleanReason = reasonFor(actor, reason);
+        UserSummary user = findManageableUser(id, actor);
+
+        users.setBanned(user.id(), true, now());
+        record(actor, AuditAction.USER_BANNED, user, cleanReason);
+        return reload(user.id());
     }
 
+    @Transactional
     public UserResponse feloldas(Integer id, Integer actorId) {
 
-        User user = findManageableUser(id, actorId);
-        user.setIsBanned(false);
-        return save(user);
+        UserData actor = requireManager(actorId);
+        UserSummary user = findManageableUser(id, actor);
+
+        users.setBanned(user.id(), false, now());
+        record(actor, AuditAction.USER_UNBANNED, user, null);
+        return reload(user.id());
     }
 
+    @Transactional
     public UserResponse tanarraTesz(Integer id, Integer actorId) {
 
-        User user = findManageableUser(id, actorId);
+        UserData actor = requireManager(actorId);
+        UserSummary user = findManageableUser(id, actor);
 
-        if (!STUDENT.equals(user.getRole())) {
+        if (!Role.STUDENT.equals(user.role())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak diákot lehet tanárrá tenni!");
         }
-        user.setRole(TEACHER);
-        syncMembershipRole(user, TEACHER);
-        return save(user);
+        users.setRole(user.id(), Role.TEACHER, now());
+        record(actor, AuditAction.ROLE_GRANTED, user, null);
+        return reload(user.id());
     }
 
-    public UserResponse diakkaTesz(Integer id, Integer actorId) {
+    @Transactional
+    public UserResponse diakkaTesz(Integer id, Integer actorId, String reason) {
 
-        User user = findManageableUser(id, actorId);
+        UserData actor = requireManager(actorId);
+        String cleanReason = reasonFor(actor, reason);
+        UserSummary user = findManageableUser(id, actor);
 
-        if (!TEACHER.equals(user.getRole())) {
+        if (!Role.TEACHER.equals(user.role())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak tanárt lehet diákká tenni!");
         }
         requireNoClubs(user);
-        user.setRole(STUDENT);
-        syncMembershipRole(user, STUDENT);
-        return save(user);
+        users.setRole(user.id(), Role.STUDENT, now());
+        record(actor, AuditAction.ROLE_REVOKED, user, cleanReason);
+        return reload(user.id());
     }
 
+    @Transactional
     public void torles(Integer id, Integer actorId) {
 
-        User user = findManageableUser(id, actorId);
+        UserData actor = requireManager(actorId);
+        UserSummary user = findManageableUser(id, actor);
 
         requireNoClubs(user);
-        user.setIsDeleted(true);
-        user.setDeletedAt(LocalDateTime.now().withNano(0));
-        userRepository.save(user);
-        memberRepository.deleteAll(memberRepository.findByUserIdOrderByRequestedAtDesc(user.getId()));
+        users.delete(user.id(), now());
+        record(actor, AuditAction.USER_DELETED, user, null);
     }
 
+    // A nem törölt fiókok számlálói
     public Map<String, Object> getStats() {
 
-        Map<String, Object> stats = new HashMap<>();
+        UserStats stats = users.stats();
 
-        stats.put("osszes", userRepository.count());
-        stats.put("diakok", userRepository.countByRole(STUDENT));
-        stats.put("tanarok", userRepository.countByRole(TEACHER));
-        stats.put("tiltott", userRepository.countByIsBanned(true));
-
-        return stats;
+        return Map.of(
+                "osszes", stats.total(),
+                "diakok", stats.students(),
+                "tanarok", stats.teachers(),
+                "tiltott", stats.banned());
     }
 
     // --- Közös ellenőrzések ---
 
     // Csak tanár vagy admin kezelhet felhasználókat
-    private User requireManager(Integer actorId) {
+    private UserData requireManager(Integer actorId) {
 
-        User actor = userRepository
-                .findById(actorId == null ? -1 : actorId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
+        UserData actor = activeUsers.require(actorId);
 
-        if (!TEACHER.equals(actor.getRole()) && !ADMIN.equals(actor.getRole())) {
+        if (!Role.TEACHER.equals(actor.role()) && !Role.ADMIN.equals(actor.role())) {
             throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez a művelethez tanári jogosultság kell!");
         }
         return actor;
     }
 
+    // Admin esetén kötelező indok (a levágott szöveg), egyébként az elhagyható indok vagy null
+    private String reasonFor(UserData actor, String reason) {
+
+        if (Role.ADMIN.equals(actor.role())) {
+            return ReasonValidator.require(reason);
+        }
+        return reason == null || reason.isBlank() ? null : reason.trim();
+    }
+
     // A kezelhető felhasználó: létezik, nem a művelet végzője, admint csak admin módosíthat,
     // a tanár csak a saját iskolájának tagját kezelheti, az alapítót pedig csak az admin
-    private User findManageableUser(Integer id, Integer actorId) {
+    private UserSummary findManageableUser(Integer id, UserData actor) {
 
-        User actor = requireManager(actorId);
-
-        if (actor.getId().equals(id)) {
+        if (actor.id().equals(id)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, null, "Saját magadon nem hajthatod végre ezt a műveletet!");
         }
 
-        User user = userRepository
-                .findById(id)
-                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+        UserSummary user = users
+                .findSummary(id)
+                .filter(found -> !found.deleted())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Felhasználó nem található!"));
 
-        if (ADMIN.equals(user.getRole()) && !ADMIN.equals(actor.getRole())) {
+        if (Role.ADMIN.equals(user.role()) && !Role.ADMIN.equals(actor.role())) {
             throw new ApiException(HttpStatus.FORBIDDEN, null, "Admin fiókját csak admin módosíthatja!");
         }
-        if (!ADMIN.equals(actor.getRole())) {
-            boolean sameSchool = actor.getSchoolId() != null && actor.getSchoolId().equals(user.getSchoolId());
+        if (!Role.ADMIN.equals(actor.role())) {
+            boolean sameSchool = actor.schoolId() != null && actor.schoolId().equals(user.schoolId());
             if (!sameSchool) {
                 throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját iskolád tagjait kezelheted!");
             }
-            if (isFounder(user)) {
+            if (user.founder()) {
                 throw new ApiException(HttpStatus.FORBIDDEN, null, "Az alapítót csak az admin kezelheti!");
             }
         }
         return user;
     }
 
-    // A tagság szerepe a user.role tükre: a kettőt együtt kell tartani
-    private void syncMembershipRole(User user, String role) {
-
-        if (user.getSchoolId() == null) {
-            return;
-        }
-        memberRepository
-                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
-                .ifPresent(member -> {
-                    member.setRole(role);
-                    memberRepository.save(member);
-                });
-    }
-
-    private boolean isFounder(User user) {
-
-        return user.getSchoolId() != null && memberRepository
-                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
-                .map(member -> Boolean.TRUE.equals(member.getFounder()))
-                .orElse(false);
-    }
-
-    // Az adott felhasználók közül kik az iskolájuk alapítói
-    private Set<Integer> founderIdsOf(List<User> users) {
-
-        return users.stream()
-                .map(User::getSchoolId)
-                .filter(id -> id != null)
-                .distinct()
-                .flatMap(schoolId -> memberRepository.findBySchoolIdAndStatus(schoolId, MembershipStatus.ACTIVE).stream())
-                .filter(member -> Boolean.TRUE.equals(member.getFounder()))
-                .map(SchoolMember::getUserId)
-                .collect(Collectors.toSet());
-    }
-
     // A szakkörrel rendelkező tanár nem válhat diákká és nem törölhető (a szakkörei árván maradnának)
-    private void requireNoClubs(User user) {
+    private void requireNoClubs(UserSummary user) {
 
-        if (!clubRepository.findByTeacherIdAndDeletedFalse(user.getId()).isEmpty()) {
+        if (users.countClubs(user.id()) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, null, "A tanárnak még vannak szakkörei, előbb töröld őket!");
         }
     }
 
-    private UserResponse save(User user) {
-
-        user.setUpdatedAt(LocalDateTime.now().withNano(0));
-        return toResponse(userRepository.save(user), isFounder(user));
+    private void record(UserData actor, String action, UserSummary target, String detail) {
+        audit.record(actor.id(), actor.name(), action, AuditAction.TARGET_USER, target.id(), target.name(), detail);
     }
 
-    private UserResponse toResponse(User user, boolean founder) {
+    // A módosítás utáni állapot a válaszhoz (az adatbázisból, nem a kérésből)
+    private UserResponse reload(Integer id) {
+
+        return users.findSummary(id)
+                .map(this::toResponse)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Felhasználó nem található!"));
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now().withNano(0);
+    }
+
+    private UserResponse toResponse(UserSummary user) {
 
         return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getRole(),
-                Boolean.TRUE.equals(user.getIsBanned()),
-                founder,
-                user.getCreatedAt());
+                user.id(),
+                user.name(),
+                user.email(),
+                user.role(),
+                user.banned(),
+                user.founder(),
+                user.schoolName(),
+                user.createdAt());
     }
 }

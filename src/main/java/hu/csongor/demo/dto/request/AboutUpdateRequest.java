@@ -12,4 +12,5 @@ public record AboutUpdateRequest(
         String avatar,
         String avatarColor,
         String className) {
+
 }

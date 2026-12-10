@@ -54,6 +54,20 @@ public class User {
     @Column(name = "class_name")
     private String className;
 
+    // Kétlépcsős bejelentkezés (v27, TOTP). A titok a "totp_secret" oszlopban van; a @JsonIgnore miatt soha nem kerül a válaszba.
+    // totpEnabled = false és van titok: a beállítás megkezdődött, de a kódot még nem erősítették meg.
+    // totpLastStep: az utoljára elfogadott 30 másodperces időszelet, hogy ugyanaz a kód ne használható kétszer.
+    @JsonIgnore
+    @Column(name = "totp_secret")
+    private String totpSecret;
+
+    @Column(name = "totp_enabled")
+    private Boolean totpEnabled = false; // az új fiók 2FA nélkül indul (a NOT NULL oszlopba nem kerülhet null)
+
+    @JsonIgnore
+    @Column(name = "totp_last_step")
+    private Long totpLastStep;
+
     public Integer getId() {
         return id;
     }
@@ -168,5 +182,35 @@ public class User {
 
     public void setClassName(String className) {
         this.className = className;
+    }
+
+    @JsonIgnore
+    public String getTotpSecret() {
+        return totpSecret;
+    }
+
+    public void setTotpSecret(String totpSecret) {
+        this.totpSecret = totpSecret;
+    }
+
+    public Boolean getTotpEnabled() {
+        return totpEnabled;
+    }
+
+    public void setTotpEnabled(Boolean totpEnabled) {
+        this.totpEnabled = totpEnabled;
+    }
+
+    @JsonIgnore
+    public Long getTotpLastStep() {
+        return totpLastStep;
+    }
+
+    public void setTotpLastStep(Long totpLastStep) {
+        this.totpLastStep = totpLastStep;
+    }
+
+    public boolean hasTwoFactor() {
+        return Boolean.TRUE.equals(totpEnabled);
     }
 }

@@ -1,0 +1,35 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v25
+(csomag: EduSphere-projekt-v25.zip; az előző: v24)
+
+ÚJ: ISKOLAKEZELÉS A TANÁRI OLDALON (Figma: tanári felhasználók / kérelmek / meghívó / kilépés, mobil és asztali)
+  Teacher_Panel/users.html + js/users.js:
+    - Fülek: "Felhasználók" és "Csatlakozási kérelmek [n]"; a kérelmeknél Elfogadás / Elutasítás (request-views.js).
+    - Fejléc gombok: "Kilépés az iskolából", "Meghívó link", "Tanár hozzáadása".
+    - A felhasználólistát a szerver a tanár saját iskolájára szűkíti; az iskola alapítója "Alapító" címkét kap, rajta nincs művelet.
+    - Iskola nélküli tanárnál üzenet jelenik meg, a kezelő gombok rejtve vannak.
+  Új modulok (Teacher_Panel/js/): school-api.js (hívások + fake adatok), request-views.js, invite-dialog.js, teacher-dialog.js, leave-dialog.js.
+  Meghívó link ablak: link megjelenítése, Másolás, "Új link készítése" (a régi érvénytelen lesz), Visszavonás, lejárat és "csatlakozott vele" szám.
+  Tanár hozzáadása ablak: az iskola diákjai közül kereshető; a kinevezés a szokásos megerősítő ablakon át megy.
+  Kilépés ablak: figyelmeztet, ha te vagy az egyetlen tanár; sikeres kilépés után a szerepkör diákra áll, a diák főoldalra viszünk; az alapító kilépését a szerver tiltja (az üzenet az ablakban látszik).
+ÚJ OLDAL: School_Panel/invite.html (+ css/invite.css, js/invite.js) – meghívó fogadása
+  - A link: .../School_Panel/invite.html?code=XXXX-XXXX-XXXX; kód beírható / beilleszthető (teljes link vagy kötőjel nélküli kód is jó).
+  - Vendég: "Bejelentkezés a csatlakozáshoz" (a kód megjegyződik, belépés után a login ide visszaviszi) vagy Regisztráció.
+  - Diák: "Csatlakozás az iskolához" – azonnali tagság, jóváhagyás nélkül. Más szerepkör: tájékoztató szöveg.
+  - A "Van meghívó linked?" hivatkozás a csatlakozás oldalon ettől működik; paths.js: schoolInvite.
+  - A "Tanár hozzáadása" gomb az alapítás elfogadva képernyőn a felhasználók oldalra visz (eddig "hamarosan").
+KÖZÖS: Shared/js/invite-link.js (link építés / kód értelmezés / függő meghívó), user-labels.js ("Alapító" címke), két új ikon (link, copy).
+BACK-END (backend/EduSphere-backend-v25-java-fajlok.txt, részletek: BACKEND-OLVASSEL.md "v25"):
+  - Új: SchoolAccess, SchoolInvite + repository, InviteService, InviteController (+3 DTO), MembershipController: DELETE /api/membership/leave.
+  - Módosult: UserService (iskolára szűkített lista, idegen iskola és alapító védelme, a tagság szerepköre szinkronban), UserResponse.founder, MembershipService.
+  - ADATBÁZIS: egyszer futtatandó backend/migration_meghivo.sql (iskola_meghivok tábla, iskola_tagsagok.invite_id); az edusphere_teljes_adatbazis.sql már tartalmazza.
+ELLENŐRZÖTT / NEM ELLENŐRZÖTT
+  - Playwright (Chromium) a Spring-szerződést utánzó mock ellen: teljes folyamat (kérelem elfogadás / elutasítás, tanár hozzáadása, meghívó létrehozás / visszavonás, vendég → belépés → csatlakozás, kilépés, alapító védelme, idegen iskola 403), asztali és mobil nézet; fake módban is lefut.
+  - Java: javac-kel lefordul, de kézzel írt Spring-csonkokkal; valódi Spring + MySQL futtatás NINCS, a migráció MySQL-ben nem futott.
+FIGYELEM / ISMERT HIÁNYOSSÁGOK
+  - JWT nélkül az actorId / userId kliens által megadott: aki ismeri egy tanár azonosítóját, a tanári végpontokat meghívhatja. A támadás előtt JWT / Spring Security kell.
+  - A meghívó link a helyi oldal címét használja (nem edusphere.hu); élesítéskor az alap URL cserélendő.
+  - A kilépő tanár szakkörei megtartják a teacher_id-t (a lista a tanár nevét továbbra is mutatja).
+  - A tanári menüben nincs számláló a függő kérelmekről (ehhez külön végpont kell, pl. GET /api/me/counters); a fülön látszik a darabszám.
+  - Működéshez a tanárnak aktív TANAR tagság sor és user.school_id kell (adat_iskolatagsag_pecsi_szc.sql). Iskola nélküli régi tanárnál üres a lista.
+  - A user.role / iskola_tagsagok.role kettősségről nincs döntés: egyelőre mindkettő megmarad, a szerver szinkronban tartja.
+  - Fake módban az elfogadott kérelem nem kerül be a fake felhasználólistába (csak demo).

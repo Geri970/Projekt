@@ -73,7 +73,7 @@ public class ApplicationService {
         Application application = new Application();
         application.setUserId(user.getId());
         application.setClubId(club.getId());
-        application.setStatusz(ApplicationStatus.PENDING); // a tanár dönt róla
+        application.setStatusz(ApplicationStatus.PENDING);
         application.setJelentkezesDatum(LocalDateTime.now().withNano(0));
 
         return applicationRepository.save(application);

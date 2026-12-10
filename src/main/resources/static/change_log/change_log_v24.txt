@@ -1,0 +1,17 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v24
+(csomag: EduSphere-projekt-v24.zip; az előző: v23)
+
+JAVÍTÁSOK
+  - Profil (Profile_Panel/js/profile-views.js): a "Csatlakozás iskolához" link csak diáknak látszik (tanár nem küldhet csatlakozási kérelmet);
+    iskola nélküli tanárnál a mező szövege: "Még nincs iskolád: az alapítás jóváhagyása után jelenik meg."
+  - Back-end GlobalExceptionHandler: az import javítva: org.springframework.web.multipart.support.MissingServletRequestPartException
+    (a v22 txt-ben rossz csomag volt: web.bind). A backend/EduSphere-backend-v22-java-fajlok.txt is javítva.
+ÚJ ADATBÁZIS-FÁJLOK (backend/)
+  - edusphere_teljes_adatbazis.sql: a valódi (2026.10.07-i) dumpból készült, v22-es szerkezet + a meglévő adatok (MySQL 5.7); a fejléc felsorolja a javításokat.
+  - adat_iskolatagsag_pecsi_szc.sql: a meglévő felhasználók besorolása a Pécsi SZC-be (iskola_tagsagok + user.school_id); egyszer futtatandó.
+  - migration_iskola_kerelem.sql: kiegészítve (description NULL, name/city hossz, status varchar, hirdetmény / szakkör hossz, egyedi felhasználónév).
+MEGJEGYZÉSEK
+  - A profilban az iskola szándékosan nem szerkeszthető: a jóváhagyott tagság állítja be, az oldal újratöltésekor jelenik meg.
+    A csatlakozási kérelmet a tanári oldal hiányában (v25) egyelőre csak PUT /api/membership/{id}/approve?actorId= végponttal lehet jóváhagyni.
+  - A feltöltött back-endben a SchoolRequest.java és a SchoolRequestValidator.java a dto/request mappában van; helye: entity/ és service/ (a package sor helyes, csak a mappa rossz).
+  - Nincs Spring + MySQL futtatás a fejlesztői oldalon; az adatbázis-szkriptek szerkezetileg ellenőrzöttek, MySQL-ben nem futottak.

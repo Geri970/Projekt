@@ -1,3 +1,5 @@
+v30: a JWT előtti, működő állapot (JWT nélkül; a back-end nem kér tokent). Részletek: change_log/change_log_v30.txt és backend/EduSphere-backend-v30-java-fajlok.txt.
+
 EDUSPHERE – front-end útmutató (Visual Studio / VS Code, back-end nélkül)
 
 1. MAPPASZERKEZET (a "Projekt final v1" mappában, egymás mellett; a nevek pontosan ezek legyenek)
@@ -13,6 +15,7 @@ EDUSPHERE – front-end útmutató (Visual Studio / VS Code, back-end nélkül)
   Student_Panel/        home.html (főoldal), clubs.html (Szakkörök), club-detail.html (Szakkör részletei), applications.html (Saját jelentkezéseim), ratings.html (Értékeléseim) + saját css/js
   School_Panel/         school-join.html (Csatlakozás iskolához), school-form.html (Iskola létrehozása: a Figma szerinti alapítási kérelem, dokumentum-feltöltéssel és állapotképernyőkkel) + saját css/js
   Profile_Panel/        profile.html (Profil: diák és tanár közös: avatar, Rólam, osztály, jelvények, adatok, jelszó) + saját css/js
+  Admin_Panel/          dashboard.html (összesítők, függő kérelmek, regisztrációs diagram, tevékenység), requests.html (Iskolakérelmek: lista + részletek + döntés), schools.html (Iskolák), users.html (Felhasználók: tiltás, rangmegvonás) + saját css/js (csak SUPERADMIN szerepkörrel nyílnak meg)
   Teacher_Panel/        dashboard.html (Dashboard), users.html (Diákok és felhasználók), notices.html (Hirdetmények), stats.html (Statisztikák hub) + stats-clubs / stats-students / stats-applications / stats-ratings / stats-popularity / stats-categories / stats-schedule / stats-notices / stats-report / stats-teachers .html (részletes statisztikák), applications.html (Jelentkezések kezelése), clubs.html (Szakkörök kezelése), club-form.html (új szakkör / szerkesztés: ?id=3) + saját css/js
   backend/              a back-endesnek: BACKEND-OLVASSEL.md + migration_kategoria.sql (a teljes Java projekt az EduSphere-backend-v5.zip-ben)
 
@@ -22,9 +25,9 @@ EDUSPHERE – front-end útmutató (Visual Studio / VS Code, back-end nélkül)
 
 3. KIPRÓBÁLÁS
   A) Az igazi back-enddel és adatbázissal (alapértelmezett, USE_FAKE_BACKEND = false):
-     1. MySQL fusson, a "vizsgaremek" adatbázissal; egyszer futtasd le a backend/migration_kategoria.sql-t és a backend/migration_tipus.sql-t, majd (v18+) a migration_profil.sql-t a migration_iskola_tagsag.sql-t és (v22) a migration_iskola_kerelem.sql-t.
+     1. MySQL fusson, a "vizsgaremek" adatbázissal; egyszer futtasd le a backend/migration_kategoria.sql-t és a backend/migration_tipus.sql-t, majd (v18+) a migration_profil.sql-t a migration_iskola_tagsag.sql-t és (v22) a migration_iskola_kerelem.sql-t, (v25) a migration_meghivo.sql-t.
      2. Indítsd el a Spring Boot szervert (EduSphere-backend-v5.zip, DemoApplication, port: 8081).
-     3. Live Serverrel nyisd meg a Login_Panel/login.html-t, és lépj be egy létező felhasználóval. Diák a diák főoldalra, tanár a Dashboardra érkezik.
+     3. Live Serverrel nyisd meg a Login_Panel/login.html-t, és lépj be egy létező felhasználóval. Diák a diák főoldalra, tanár a Dashboardra, admin az admin Dashboardra érkezik.
      Ha a szerver nem fut, az oldalak hibaüzenetet mutatnak ("nem sikerült betölteni").
   B) Back-end nélkül (fake adatok): Shared/js/config.js -> USE_FAKE_BACKEND = true.
      Belépés (jelszó: jelszo123): diak (vannak jelentkezései), tanar, tiltott (letiltott fiók).
@@ -51,3 +54,13 @@ EDUSPHERE – front-end útmutató (Visual Studio / VS Code, back-end nélkül)
   Minden verzióhoz külön change_log_vN.txt tartozik (a change_log mappában), abból látszik, mi változott.
 
 Jelvények átírása (mennyi kell hozzájuk, szöveg, ikon): JELVENYEK-ATIRASA.txt
+
+
+ÚJ ADATBÁZIS-SZKRIPT (v23): backend/edusphere_teljes_adatbazis.sql – egyetlen szkript üres adatbázishoz (migrációk nélkül, TÖRLI az adatokat); leírás: backend/ADATBAZIS-LEIRAS.md
+
+v27 – ÚJ OLDALAK ÉS FUNKCIÓK (Admin_Panel)
+  - log.html (Napló): az admin műveletek és biztonsági események listája, szűrők (Mind / Iskolák / Felhasználók / Biztonság), keresés, lapozás, CSV-export.
+  - security.html (Biztonság): kétlépcsős bejelentkezés (hitelesítő alkalmazás) bekapcsolása / kikapcsolása. QR-kód nincs (külső könyvtár nélkül), a kulcsot kézzel kell beírni.
+  - Az Iskolák oldalon felfüggesztés (indokkal) és visszaállítás; a Felhasználók oldalon a tiltás és a rang megvonása indokot kér.
+  - A belépésnél az admin 2FA-s fióknál második lépésként a 6 jegyű kódot adja meg. Fake módban: admin / jelszo123, kód: 123456.
+

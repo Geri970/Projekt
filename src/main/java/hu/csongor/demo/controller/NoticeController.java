@@ -1,5 +1,7 @@
 package hu.csongor.demo.controller;
 
+import hu.csongor.demo.security.AccessPolicy;
+import hu.csongor.demo.security.AuthUser;
 import hu.csongor.demo.dto.request.NoticeRequest;
 import hu.csongor.demo.dto.response.NoticeResponse;
 import hu.csongor.demo.service.NoticeService;
@@ -20,7 +22,8 @@ public class NoticeController {
     }
 
     @PostMapping
-    public ResponseEntity<NoticeResponse> createHirdetmeny(@RequestBody NoticeRequest request) {
+    public ResponseEntity<NoticeResponse> createHirdetmeny(AuthUser me, @RequestBody NoticeRequest request) {
+        AccessPolicy.requireSelf(me, request.getTeacherId());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -43,12 +46,15 @@ public class NoticeController {
     }
 
     @PutMapping("/{id}")
-    public NoticeResponse updateHirdetmeny(@PathVariable Integer id, @RequestBody NoticeRequest request) {
+    public NoticeResponse updateHirdetmeny(AuthUser me, @PathVariable Integer id, @RequestBody NoticeRequest request) {
+        AccessPolicy.requireSelf(me, request.getTeacherId());
+
         return noticeService.updateHirdetmeny(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> torles(@PathVariable Integer id, @RequestParam Integer teacherId) {
+    public ResponseEntity<Void> torles(AuthUser me, @PathVariable Integer id, @RequestParam Integer teacherId) {
+        AccessPolicy.requireSelf(me, teacherId);
 
         noticeService.torles(id, teacherId);
         return ResponseEntity.noContent().build();

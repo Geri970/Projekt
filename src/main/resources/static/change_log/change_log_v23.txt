@@ -1,0 +1,13 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v23
+(csomag: EduSphere-projekt-v23.zip; az előző: v22; front-end és Java változás NINCS, csak adatbázis-dokumentáció)
+
+ÚJ
+  - backend/edusphere_teljes_adatbazis.sql: a teljes séma egyetlen szkriptben (8 tábla, idegen kulcsokkal, indexekkel), migrációk nélkül. A DROP DATABASE miatt minden adatot töröl.
+  - backend/ADATBAZIS-LEIRAS.md: a táblák, kapcsolatok, státuszértékek és működési szabályok leírása.
+  - OLVASSEL.txt: hivatkozás az új szkriptre.
+
+MEGJEGYZÉS
+  - A migration_*.sql fájlok maradnak (meglévő adatbázis frissítésére).
+  - A szkriptet nem futtattam MySQL-ben; az entitásokkal és a szerver korlátaival vetettem össze.
+  - A user.role és az iskola_tagsagok.role redundanciájáról döntés kell (lásd ADATBAZIS-LEIRAS.md).
+  - Következő: tanári oldal (v24), admin oldal (v25).

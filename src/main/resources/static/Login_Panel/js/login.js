@@ -1,8 +1,8 @@
 // login.js – a bejelentkezési oldal működése.
 // Feladata: az űrlap beolvasása, ellenőrzése, elküldése és a hibák megjelenítése.
 
-import { loginUser, ApiError } from './api.js';
-import { validateLogin } from './validate.js';
+import { loginUser, verifyTwoFactor, ApiError } from './api.js';
+import { validateLogin, validateTwoFactorCode } from './validate.js';
 import { saveLoggedInUser, getHomeUrlForRole } from '../../Shared/js/session.js';
 import { buildInviteLink, takePendingInvite } from '../../Shared/js/invite-link.js';
 import {
@@ -21,10 +21,25 @@ const form = document.querySelector('#login-form');
 const formError = document.querySelector('#login-error');
 const submitButton = document.querySelector('#login-submit');
 
+const passwordStep = document.querySelector('#password-step');
+const codeForm = document.querySelector('#code-form');
+const codeInput = codeForm.elements.code;
+const codeError = document.querySelector('#code-error');
+const codeButton = document.querySelector('#code-submit');
+
+// A jelszó után kapott jegy (kétlépcsős belépésnél); csak a memóriában él
+let pendingChallenge = null;
+
 initPasswordToggle(document.querySelector('#password-toggle'), form.elements.password);
 
 form.addEventListener('submit', handleSubmit);
 form.addEventListener('input', handleInput);
+codeForm.addEventListener('submit', handleCodeSubmit);
+codeForm.addEventListener('input', () => {
+  clearFieldError(codeInput);
+  hideFormError(codeError);
+});
+document.querySelector('#code-back').addEventListener('click', showPasswordStep);
 
 // --- Eseménykezelők ---
 
@@ -43,12 +58,39 @@ async function handleSubmit(event) {
 
   setSubmitting(submitButton, true);
   try {
-    const user = await loginUser(values);
-    saveLoggedInUser(user);
-    window.location.assign(getLandingUrl(user)); // szerepkör szerint a megfelelő felületre
+    const response = await loginUser(values);
+    if (response.twoFactorRequired) {
+      pendingChallenge = response.challenge;
+      showCodeStep();
+      setSubmitting(submitButton, false);
+      return;
+    }
+    finishLogin(response);
   } catch (error) {
     handleLoginError(error);
     setSubmitting(submitButton, false);
+  }
+}
+
+// A kétlépcsős belépés második lépése: a hitelesítő alkalmazás kódja
+async function handleCodeSubmit(event) {
+  event.preventDefault();
+  hideFormError(codeError);
+
+  const code = codeInput.value.replace(/\s/g, ''); // a "123 456" alakú beírás is jó
+  const message = validateTwoFactorCode(code);
+  if (message !== null) {
+    setFieldError(codeInput, message);
+    codeInput.focus();
+    return;
+  }
+
+  setSubmitting(codeButton, true);
+  try {
+    finishLogin(await verifyTwoFactor({ challenge: pendingChallenge, code }));
+  } catch (error) {
+    handleCodeError(error);
+    setSubmitting(codeButton, false);
   }
 }
 
@@ -59,6 +101,30 @@ function handleInput() {
 }
 
 // --- Segédfüggvények ---
+
+// Sikeres belépés: a felhasználó mentése, majd szerepkör szerint a megfelelő felületre
+function finishLogin(user) {
+  saveLoggedInUser(user);
+  window.location.assign(getLandingUrl(user));
+}
+
+function showCodeStep() {
+  passwordStep.hidden = true;
+  codeForm.hidden = false;
+  codeInput.value = '';
+  codeInput.focus();
+}
+
+// Vissza a jelszóhoz: a jegy eldobódik, a jelszó mező üres marad
+function showPasswordStep() {
+  pendingChallenge = null;
+  codeForm.hidden = true;
+  passwordStep.hidden = false;
+  form.elements.password.value = '';
+  clearFieldError(codeInput);
+  hideFormError(codeError);
+  form.elements.password.focus();
+}
 
 // Ha a belépő diák meghívó linkről érkezett, oda tér vissza; különben a saját főoldalára
 function getLandingUrl(user) {
@@ -107,4 +173,19 @@ function handleLoginError(error) {
     console.error(error);
     showFormError(formError, 'Nem sikerült kapcsolódni a szerverhez. Ellenőrizd az internetkapcsolatot, és próbáld újra.');
   }
+}
+
+// Hibás kód: a mező alatt jelenik meg; lejárt jegy vagy letiltás: a kódlépés tetején, és vissza lehet lépni a jelszóhoz
+function handleCodeError(error) {
+  if (error instanceof ApiError && error.field === 'code') {
+    setFieldError(codeInput, error.message);
+    codeInput.select();
+    return;
+  }
+  if (error instanceof ApiError) {
+    showFormError(codeError, error.message);
+    return;
+  }
+  console.error(error);
+  showFormError(codeError, 'Nem sikerült kapcsolódni a szerverhez. Ellenőrizd az internetkapcsolatot, és próbáld újra.');
 }

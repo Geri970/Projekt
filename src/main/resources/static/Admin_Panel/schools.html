@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iskolák – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/tables.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-tables.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="admin-page" id="admin-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Iskolák</h1>
+            <p class="page-header__text" id="schools-summary" aria-live="polite">&nbsp;</p>
+          </div>
+        </header>
+
+        <p class="feedback" id="schools-feedback" role="status" hidden></p>
+
+        <section class="card table-panel">
+          <div class="admin-chips" id="school-filter" role="group" aria-label="Szűrés állapot szerint">
+            <button class="chip" type="button" data-filter="ALL" aria-pressed="true">Mind</button>
+            <button class="chip" type="button" data-filter="ACTIVE" aria-pressed="false">Aktív</button>
+            <button class="chip" type="button" data-filter="NO_TEACHER" aria-pressed="false">Tanár nélkül</button>
+            <button class="chip" type="button" data-filter="SUSPENDED" aria-pressed="false">Felfüggesztve</button>
+          </div>
+
+          <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+            <span id="page-error-text"></span>
+            <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+          </div>
+
+          <p class="empty-state" id="schools-empty" hidden></p>
+
+          <table class="data-table school-table" id="school-table">
+            <thead>
+              <tr>
+                <th scope="col" class="data-table__head">Iskola / OM</th>
+                <th scope="col" class="data-table__head">Település</th>
+                <th scope="col" class="data-table__head">Igazgató</th>
+                <th scope="col" class="data-table__head">Tanár</th>
+                <th scope="col" class="data-table__head">Diák</th>
+                <th scope="col" class="data-table__head">Jóváhagyva</th>
+                <th scope="col" class="data-table__head">Állapot</th>
+                <th scope="col" class="data-table__head"><span class="visually-hidden">Művelet</span></th>
+              </tr>
+            </thead>
+            <tbody id="school-rows"></tbody>
+          </table>
+
+          <div class="pagination-bar">
+            <p class="pagination-bar__range" id="schools-range" aria-live="polite"></p>
+            <nav class="pagination" id="pagination" aria-label="Lapozás" hidden></nav>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <template id="school-row-template">
+    <tr class="data-table__row school-row">
+      <td class="school-row__name">
+        <strong data-name></strong>
+        <span class="school-row__om" data-om></span>
+      </td>
+      <td class="school-row__city" data-city></td>
+      <td class="school-row__principal" data-principal></td>
+      <td class="school-row__teachers"><span class="school-row__label">Tanár: </span><span data-teachers></span></td>
+      <td class="school-row__students"><span class="school-row__label">Diák: </span><span data-students></span></td>
+      <td class="school-row__date" data-date></td>
+      <td class="school-row__state"><span class="status-pill" data-state></span></td>
+      <td class="school-row__action"><button class="btn btn--small" type="button" data-action></button></td>
+    </tr>
+  </template>
+
+  <script type="module" src="js/schools.js"></script>
+</body>
+</html>

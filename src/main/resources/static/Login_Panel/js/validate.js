@@ -15,3 +15,8 @@ export function validateLogin({ username, password }) {
   }
   return errors;
 }
+
+// A kétlépcsős belépés kódja: pontosan 6 számjegy (a szóközöket a hívó már eltávolította)
+export function validateTwoFactorCode(code) {
+  return /^\d{6}$/.test(code) ? null : 'A kód 6 számjegyből áll';
+}

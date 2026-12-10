@@ -67,6 +67,31 @@ public class DocumentStorage {
         }
     }
 
+    // A mentett fájl tartalma és típusa (a típus a kiterjesztésből jön, amit mi adtunk a mentéskor). Hiba: 404
+    public DocumentContent load(String storedName) {
+
+        if (storedName == null || storedName.isBlank()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "A dokumentum nem található!");
+        }
+        Path file = root.resolve(storedName).normalize();
+        if (!file.startsWith(root) || !Files.isRegularFile(file)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "A dokumentum nem található!");
+        }
+        try {
+            return new DocumentContent(Files.readAllBytes(file), contentTypeOf(storedName));
+        } catch (IOException exception) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, null, "A dokumentum olvasása nem sikerült");
+        }
+    }
+
+    private String contentTypeOf(String storedName) {
+
+        if (storedName.endsWith(".pdf")) {
+            return "application/pdf";
+        }
+        return storedName.endsWith(".png") ? "image/png" : "image/jpeg";
+    }
+
     // A fájl első bájtjai alapján: PDF, PNG vagy JPEG, különben 400
     private String detectExtension(MultipartFile file) {
 

@@ -1,0 +1,46 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v30
+(csomag: EduSphere-projekt-v30.zip; kiindulás: a v27 csomag és Csongor java.zip mentése; a JWT-s v28 és v29 NINCS benne)
+
+MI TÖRTÉNT
+  A JWT-s lépés (v28, v29) a valódi szerveren nem működött, ezért visszaálltunk a JWT előtti, v27-es állapotra.
+  A java.zip (Csongor legutolsó mentése) pontosan a v24-es állapot, ehhez kellett hozzáadni a v25, v26 és v27 Java-változásokat.
+  Ez a csomag a front-endet (v27) és a back-end különbséget (v24 -> v27) adja együtt, egyetlen lépésben.
+
+BACK-END (backend/EduSphere-backend-v30-java-fajlok.txt és backend/java-v30/src)
+  44 fájl: 28 ÚJ, 16 MÓDOSÍTOTT, mindegyik teljes tartalommal. Újak:
+    v25 meghívó link: SchoolAccess, SchoolInvite, SchoolInviteRepository, InviteService, InviteController, InviteResponse, InvitePreviewResponse, InviteAcceptRequest
+    v26 admin panel:  DocumentContent, DocumentDownload, AdminStatsResponse, AdminService, AdminController
+    v27 napló, 2FA, felfüggesztés: AuditLog, AuditAction, AuditLogRepository, AuditLogResponse, AuditService, ReasonRequest, ReasonValidator,
+                      TotpService, LoginChallengeStore, TwoFactorService, TwoFactorController, TwoFactorCodeRequest, TwoFactorVerifyRequest,
+                      TwoFactorSetupResponse, TwoFactorStatusResponse
+  Módosítottak: DocumentStorage, SchoolRequestService, SchoolMemberRepository, SchoolService, SchoolController, SchoolMember, UserRepository,
+                MembershipService, MembershipController, UserService, UserResponse, SchoolStatus, User, UserController, AuthResponse, AuthService
+  Adatbázis (egyszer, ha még nem futott): backend/migration_meghivo.sql, majd backend/migration_naplo_2fa.sql
+
+JAVÍTÁS A v27-HEZ KÉPEST
+  User.java: totpEnabled = false alapérték. A "totp_enabled" oszlop NOT NULL, a v27-ben az új fióknál null maradt, ezért a regisztráció
+  "Column 'totp_enabled' cannot be null" hibával elbukott volna.
+
+FRONT-END (a v27 front-end változatlanul, két kivétellel)
+  Login_Panel/login.html + css/login.css: a lábléci "Admin belépés" hivatkozás törölve. Az admin-login.html oldal nem létezik (404-re vezetett);
+    az admin ugyanazzal a belépővel lép be, mint mindenki, és a szerepköre dönti el, hová kerül. A hozzá tartozó, használaton kívüli CSS-szabályok is kikerültek.
+  Más nincs. Nincs token, nincs Authorization fejléc, nincs bejelentkezési korlát.
+  Shared/js/config.js: USE_FAKE_BACKEND most true (így kaptuk). A valódi szerverhez false kell!
+
+ELLENŐRZÖTT
+  - A java.zip 44 fájlja közül az összes v22 / v24 fájl bájtra egyezik a txt-kkel, tehát a java.zip tényleg v24.
+  - A txt, a java-v30 mappa és az összefűzött forrás tartalma azonos (44 / 44 fájl).
+  - Statikus: 108 Java fájl, csomagnév = útvonal, minden hu.csongor import létezik, a kapcsos zárójelek párosak.
+  - Fordítóval (javac): a hiányzó szimbólumok kizárólag Spring / JPA / Jackson elemek; belső osztály vagy metódus nem hiányzik.
+  - Front-end (fake mód, böngészőben): 22 oldal hibamentesen betölt diák / tanár / admin szerepkörrel; belépés mindhárom szerepkörrel, az admin kétlépcsős kóddal; hibás kód elutasítva.
+  - 141 JS fájl szintaxisa rendben, a HTML-ek összes helyi hivatkozása létezik (kivéve forgot-password.html, lásd lent).
+
+NEM ELLENŐRZÖTT
+  - A Java kód Spring Boot + MySQL ellen NEM futott (a Maven itt nem érhető el): a valódi indulás, az adatbázis-migráció és a front-end <-> szerver együttműködés még a ti gépeteken ellenőrizendő.
+  - A v25 / v26 / v27 működését a szerveren nem próbáltam újra; a kód a korábban szállított, változatlan fájlokból áll (a User.java javítás kivételével).
+
+ISMERT, NYITOTT
+  - JWT nincs: az actorId / userId a kliens szava, bárki megadhat egy admin azonosítót. A támadás előtt ez a legnagyobb rés (lásd a v26 / v27 fejléceket).
+  - A login oldal "Elfelejtettem a jelszavam" hivatkozása a nem létező forgot-password.html-re mutat (TODO-BACKEND jelölve).
+  - A login oldal "Biztonságos és titkosított kapcsolat" felirata nem igaz, amíg nincs HTTPS.
+  - totp_secret szövegként van az adatbázisban; jelszavas belépésre nincs kísérletszám-korlát; HTTPS nincs.

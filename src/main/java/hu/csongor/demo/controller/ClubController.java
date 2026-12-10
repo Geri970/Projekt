@@ -1,5 +1,7 @@
 package hu.csongor.demo.controller;
 
+import hu.csongor.demo.security.AccessPolicy;
+import hu.csongor.demo.security.AuthUser;
 import hu.csongor.demo.entity.*;
 import hu.csongor.demo.dto.request.ClubRequest;
 import hu.csongor.demo.dto.response.ClubResponse;
@@ -39,7 +41,9 @@ public class ClubController {
     // Új szakkör (tanár). Siker: 201 + a szakkör. Hiba: 400 (field + message), 403, 404, 409 (foglalt név)
     @PostMapping
     public ResponseEntity<ClubResponse> createSzakkor(
+            AuthUser me,
             @RequestBody ClubRequest request) {
+        AccessPolicy.requireSelf(me, request.getTeacherId());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -61,15 +65,19 @@ public class ClubController {
     }
     @GetMapping("/{id}/applicants")
     public List<ApplicationResponse> getJelentkezok(
+            AuthUser me,
             @PathVariable Integer id) {
+        AccessPolicy.requireTeacherOrAdmin(me);
 
         return clubService.getJelentkezok(id);
     }
     // Törlés (csak a szakkör tanára). Siker: 204. Hiba: 403, 404
     @DeleteMapping("/{id}/del")
     public ResponseEntity<Void> torles(
+            AuthUser me,
             @PathVariable Integer id,
             @RequestParam Integer teacherId) {
+        AccessPolicy.requireSelf(me, teacherId);
 
         clubService.torles(id, teacherId);
         return ResponseEntity.noContent().build();
@@ -78,8 +86,10 @@ public class ClubController {
     // Módosítás (csak a szakkör tanára). Siker: 200 + a szakkör. Hiba: 400, 403, 404, 409
     @PutMapping("/{id}/update")
     public ClubResponse updateSzakkor(
+            AuthUser me,
             @PathVariable Integer id,
             @RequestBody ClubRequest request) {
+        AccessPolicy.requireSelf(me, request.getTeacherId());
 
         return clubService.updateSzakkor(id, request);
     }

@@ -1,0 +1,37 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v13
+(csomag: EduSphere-projekt-v13.zip; a Java fájlok: backend/EduSphere-backend-v13-java-fajlok.txt; az előző: v12; adatbázis-változás: VAN – backend/migration_tipus.sql)
+
+ÚJ OLDAL (Teacher_Panel)
+  - notices.html – Hirdetmények (Figma: TAnn). A tanár hirdetményei kártyákon (típus szerinti színes sáv, ikon és címke: Fontos / Információ /
+    Esemény), szűrés típus szerint (darabszámmal), keresés a felső sávból (cím vagy szöveg), a legújabb elöl.
+    Jobb oldalt (telefonon a lista alatt) az űrlap: cím, típus, szöveg. Új hirdetmény közzététele, szerkesztés (a kártya ceruza gombja
+    betölti az űrlapba, "Mentés" és "Mégse" gombbal), törlés megerősítő ablakkal. Kliens- és szerveroldali ellenőrzés, a szerver mezőhibái
+    (pl. üres cím) a megfelelő mező alatt jelennek meg. Telefonon a fejlécben "Új hirdetmény" gomb az űrlaphoz ugrik.
+  - Elhagyott Figma-elemek (az adatbázisban nincsenek): célcsoport, lejárat, piszkozat állapot; ezért az Aktív / Piszkozat / Lejárt fülek
+    helyett típus szerinti szűrő van.
+  - A Dashboard "Hirdetmény közzététele" gyors művelete és a hirdetmény-panel "Összes →" linkje már erre az oldalra visz.
+
+BACK-END (lásd a txt-t)
+  - ÚJ adatbázis-oszlop: hirdetmenyek.tipus (FONTOS / INFORMACIO / ESEMENY) – backend/migration_tipus.sql, egyszer kell lefuttatni.
+  - POST /api/hirdetmeny: NoticeRequest, 201 + NoticeResponse, mezőszintű hibák (korábban sima szöveg jött 200-zal).
+  - PUT /api/hirdetmeny/{id}: csak a létrehozó tanár; 200 + NoticeResponse. DELETE /api/hirdetmeny/{id}?teacherId=: 204.
+  - A GET végpontok válasza új "tipus" mezőt kapott. A NoticeService három ismétlődő átalakítása egy metódusba került.
+  - Új SchoolResolver osztály: az iskola meghatározása (schoolId a kérésből / a tanár eddigi iskolája / az egyetlen jóváhagyott iskola)
+    egy helyen van, a ClubService is ezt használja (viselkedése nem változott).
+
+JAVÍTÁS
+  - A diák felület oldalai (főoldal, szakkörök, részletek, jelentkezések, értékelések) mostantól csak diáknak (és adminnak) nyílnak meg: ha tanár nyitja meg
+    őket (pl. régi könyvjelzőről vagy a böngésző előzményéből), a Dashboardra kerül, nem a diák keretet látja (session.js: STUDENT_PAGE_ROLES).
+
+REFAKTOR
+  - Shared/css/forms.css: az egyszerű űrlapok közös kinézete (beviteli mező, többsoros mező, típusválasztó kártyák) a club-form.css-ből
+    a közös helyre került; a szakkör-űrlap és a hirdetmény-űrlap is ezt használja (.plain-form osztály).
+  - A .page-header__action (fejléc-gomb) a teacher-clubs.css-ből a components.css-be került. Új ikon: info.
+
+ELLENŐRZÉS (őszintén)
+  - Playwright-tesztek (1440 px és 390 px, világos és sötét mód), Spring-szerződést utánzó mock szerverrel: lista, szűrés, keresés, üres találat,
+    üres űrlap hibái, létrehozás, szerkesztés (betöltés, mégse, mentés), törlés (mégsem és megerősítés), HTML-karakterek escape-elése, fake mód.
+    A korábbi oldalak (Dashboard, szakkörök, jelentkezések, felhasználók, diák oldalak) tesztjei változatlanul rendben vannak.
+  - A Java kód Spring nélkül (stubokkal) lefordul (javac), de Spring + MySQL kombinációban itt nem futtattam: indításkor derül ki, ha elírtam valamit.
+    A ClubService átalakítása (SchoolResolver) is csak fordítva lett ellenőrizve.
+  - A szöveg-hosszkorlát (1000) feltételezés, a content oszlop hosszát nem ismerem. A teacherId JWT hiányában a kliens szava.

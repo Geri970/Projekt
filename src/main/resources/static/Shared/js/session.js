@@ -1,8 +1,8 @@
 // session.js – a bejelentkezett felhasználó nyilvántartása a böngészőben.
 // A back-end projekt meglévő oldalai (pl. user.html) a localStorage "user" kulcsát olvassák
 // (a felhasználónevet), ezért mi is ide írjuk. Az azonosító és a szerepkör külön kulcsba kerül.
-// Figyelem: ez csak megjelenítésre és átirányításra jó, jogosultság-védelemnek nem. Azt a szervernek kell megoldania.
-// TODO-BACKEND: a szerver még nem ad tokent (JWT). Ha lesz, a kezelése ide kerül.
+// Figyelem: ez csak megjelenítésre és átirányításra jó, jogosultság-védelemnek nem. Azt a szerver oldja meg.
+// A szerver belépéskor aláírt tokent (JWT) ad; ezt az http.js minden hívásban elküldi, itt csak tároljuk.
 
 import { pageUrl } from './paths.js';
 
@@ -11,25 +11,34 @@ const ID_STORAGE_KEY = 'userId';
 const ROLE_STORAGE_KEY = 'role';
 const AVATAR_STORAGE_KEY = 'avatar';
 const AVATAR_COLOR_STORAGE_KEY = 'avatarColor';
+const TOKEN_STORAGE_KEY = 'token';
 
 // Szerepkör -> az a felület, ahová belépés után kerül.
-// TODO: az admin felület elkészültével a SUPERADMIN értéke is a saját főoldala lesz.
 const HOME_PAGE_BY_ROLE = {
   DIAK: 'studentHome',
   TANAR: 'teacherDashboard',
-  SUPERADMIN: 'studentHome',
+  SUPERADMIN: 'adminDashboard',
 };
 
-// A diák felület oldalai: a tanár nem látja őket, a saját főoldalára kerül (az admin felülete még nincs kész, ő addig itt marad)
-export const STUDENT_PAGE_ROLES = ['DIAK', 'SUPERADMIN'];
+// A diák felület oldalai: a tanár és az admin nem látja őket, a saját főoldalára kerül
+export const STUDENT_PAGE_ROLES = ['DIAK'];
 
 // avatar, avatarColor: a profilkép kulcsa és színe (elhagyható); a felső sáv ezt mutatja
-export function saveLoggedInUser({ id, username, role, avatar = null, avatarColor = null }) {
+// token: csak belépéskor / regisztrációkor érkezik; ha nincs megadva, a meglévő token megmarad (pl. profilmentésnél)
+export function saveLoggedInUser({ id, username, role, avatar = null, avatarColor = null, token = null }) {
   localStorage.setItem(USER_STORAGE_KEY, username);
   localStorage.setItem(ID_STORAGE_KEY, String(id));
   localStorage.setItem(ROLE_STORAGE_KEY, role);
   setOrRemove(AVATAR_STORAGE_KEY, avatar);
   setOrRemove(AVATAR_COLOR_STORAGE_KEY, avatarColor);
+  if (token) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  }
+}
+
+// Null, ha nincs bejelentkezés
+export function getAuthToken() {
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
 }
 
 function setOrRemove(key, value) {
@@ -61,6 +70,7 @@ export function clearLoggedInUser() {
   localStorage.removeItem(ROLE_STORAGE_KEY);
   localStorage.removeItem(AVATAR_STORAGE_KEY);
   localStorage.removeItem(AVATAR_COLOR_STORAGE_KEY);
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
 // Ismeretlen szerepkör esetén a diák felület a biztonságos alapértelmezés
@@ -70,7 +80,7 @@ export function getHomeUrlForRole(role) {
 
 // Védett oldalakon hívjuk: bejelentkezés nélkül a belépő oldalra küld, különben visszaadja a felhasználót.
 // allowedRoles: ha meg van adva, más szerepkörű felhasználót a saját főoldalára küld (pl. diák a tanári oldalról).
-// Ez csak az oldal védelme, a valódi védelem a szerveré lesz.
+// Ez csak az oldal védelme, a valódi védelem a szerveré (token nélkül minden /api hívás 401-et kap).
 export function requireLoggedInUser(allowedRoles = null) {
   const user = getLoggedInUser();
   if (user === null) {

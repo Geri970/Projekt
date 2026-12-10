@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Napló – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/tables.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-tables.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="admin-page" id="admin-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Napló</h1>
+            <p class="page-header__text" id="log-summary" aria-live="polite">&nbsp;</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn--small btn--outline" id="log-export" type="button" disabled>
+              <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#download"></use></svg>
+              <span>CSV exportálás</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="card table-panel">
+          <div class="admin-chips" id="log-filter" role="group" aria-label="Szűrés kategória szerint">
+            <button class="chip" type="button" data-category="ALL" aria-pressed="true">Mind</button>
+            <button class="chip" type="button" data-category="SCHOOLS" aria-pressed="false">Iskolák</button>
+            <button class="chip" type="button" data-category="USERS" aria-pressed="false">Felhasználók</button>
+            <button class="chip" type="button" data-category="SECURITY" aria-pressed="false">Biztonság</button>
+          </div>
+
+          <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+            <span id="page-error-text"></span>
+            <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+          </div>
+
+          <p class="empty-state" id="log-empty" hidden></p>
+
+          <table class="data-table log-table" id="log-table">
+            <thead>
+              <tr>
+                <th scope="col" class="data-table__head">Időpont</th>
+                <th scope="col" class="data-table__head">Esemény</th>
+                <th scope="col" class="data-table__head">Végezte</th>
+                <th scope="col" class="data-table__head">Tárgy</th>
+                <th scope="col" class="data-table__head">Indok</th>
+              </tr>
+            </thead>
+            <tbody id="log-rows"></tbody>
+          </table>
+
+          <div class="pagination-bar">
+            <p class="pagination-bar__range" id="log-range" aria-live="polite"></p>
+            <nav class="pagination" id="pagination" aria-label="Lapozás" hidden></nav>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <template id="log-row-template">
+    <tr class="data-table__row log-row">
+      <td class="log-row__time"><time data-time></time></td>
+      <td class="log-row__event"><span class="status-pill" data-event></span></td>
+      <td class="log-row__actor"><span class="log-row__label">Végezte: </span><span data-actor></span></td>
+      <td class="log-row__target"><span class="log-row__label">Tárgy: </span><span data-target></span></td>
+      <td class="log-row__detail" data-detail></td>
+    </tr>
+  </template>
+
+  <script type="module" src="js/log.js"></script>
+</body>
+</html>

@@ -1,4 +1,7 @@
 package hu.csongor.demo.controller;
+
+import hu.csongor.demo.security.AccessPolicy;
+import hu.csongor.demo.security.AuthUser;
 import hu.csongor.demo.dto.response.RatingResponse;
 import hu.csongor.demo.dto.request.RatingRequest;
 import org.springframework.http.HttpStatus;
@@ -16,13 +19,17 @@ public class RatingController {
         this.ratingService = ratingService;
     }
     @PostMapping
-    public ResponseEntity<RatingResponse> createRating(@RequestBody RatingRequest request){
+    public ResponseEntity<RatingResponse> createRating(AuthUser me, @RequestBody RatingRequest request){
+        AccessPolicy.requireSelf(me, request.getUserId());
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ratingService.createRating(request));
     }
     @GetMapping
-    public List<RatingResponse> getAllRatings(){
+    public List<RatingResponse> getAllRatings(AuthUser me){
+        AccessPolicy.requireAdmin(me);
+
         return ratingService.getAllRatings();
     }
     @GetMapping("/szakkor/{id}")
@@ -34,7 +41,9 @@ public class RatingController {
     }
     @GetMapping("/teacher/{teacherId}")
     public List<RatingResponse> getTeacherRatings(
+            AuthUser me,
             @PathVariable Integer teacherId){
+        AccessPolicy.requireSelf(me, teacherId);
 
         return ratingService
                 .getTeacherRatings(teacherId);
@@ -48,13 +57,16 @@ public class RatingController {
     }
     @DeleteMapping("/{id}")
     public String torles(
+            AuthUser me,
             @PathVariable Integer id){
 
-        return ratingService.torles(id);
+        return ratingService.torles(id, me.id());
     }
     @GetMapping("/user/{id}")
     public List<RatingResponse> getUserRatings(
+            AuthUser me,
             @PathVariable Integer id){
+        AccessPolicy.requireSelfOrStaff(me, id);
 
         return ratingService
                 .getUserRatings(id);

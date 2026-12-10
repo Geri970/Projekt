@@ -36,6 +36,7 @@ public class NoticeService {
         this.schoolResolver = schoolResolver;
     }
 
+    // --- Lekérdezések ---
 
     public List<NoticeResponse> getAllHirdetmenyek() {
         return toResponses(noticeRepository.findByIsDeletedFalse());
@@ -49,6 +50,7 @@ public class NoticeService {
         return toResponses(noticeRepository.findByTeacherIdAndIsDeletedFalse(teacherId));
     }
 
+    // --- Létrehozás, módosítás, törlés (tanári oldal) ---
 
     public NoticeResponse createHirdetmeny(NoticeRequest request) {
 

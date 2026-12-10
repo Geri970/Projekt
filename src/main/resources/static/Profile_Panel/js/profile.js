@@ -208,4 +208,6 @@ async function savePassword({ currentPassword, newPassword }) {
   showFeedback(feedback, 'A jelszavad megváltozott.', 'success');
 }
 
-start();
+if (user !== null) {
+  start();
+}

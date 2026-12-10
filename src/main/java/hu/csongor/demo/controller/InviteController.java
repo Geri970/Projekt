@@ -1,5 +1,7 @@
 package hu.csongor.demo.controller;
 
+import hu.csongor.demo.security.AccessPolicy;
+import hu.csongor.demo.security.AuthUser;
 import hu.csongor.demo.dto.request.InviteAcceptRequest;
 import hu.csongor.demo.dto.response.InvitePreviewResponse;
 import hu.csongor.demo.dto.response.InviteResponse;
@@ -29,19 +31,25 @@ public class InviteController {
 
     // Az iskola érvényes meghívója. Hiba: 403 / 404 (nincs érvényes meghívó)
     @GetMapping("/school/{schoolId}")
-    public InviteResponse getCurrent(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+    public InviteResponse getCurrent(AuthUser me, @PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        AccessPolicy.requireSelf(me, actorId);
+
         return inviteService.getCurrent(schoolId, actorId);
     }
 
     // Új meghívó (a régi érvénytelen lesz). Siker: 201
     @PostMapping("/school/{schoolId}")
-    public ResponseEntity<InviteResponse> create(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+    public ResponseEntity<InviteResponse> create(AuthUser me, @PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        AccessPolicy.requireSelf(me, actorId);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(inviteService.create(schoolId, actorId));
     }
 
     // A meghívó visszavonása. Siker: 204
     @DeleteMapping("/school/{schoolId}")
-    public ResponseEntity<Void> revoke(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+    public ResponseEntity<Void> revoke(AuthUser me, @PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        AccessPolicy.requireSelf(me, actorId);
+
         inviteService.revoke(schoolId, actorId);
         return ResponseEntity.noContent().build();
     }
@@ -54,7 +62,9 @@ public class InviteController {
 
     // Csatlakozás a meghívóval. Siker: 204. Hiba: 403 / 404 / 409
     @PostMapping("/{code}/accept")
-    public ResponseEntity<Void> accept(@PathVariable String code, @RequestBody InviteAcceptRequest request) {
+    public ResponseEntity<Void> accept(AuthUser me, @PathVariable String code, @RequestBody InviteAcceptRequest request) {
+        AccessPolicy.requireSelf(me, request.userId());
+
         inviteService.accept(code, request);
         return ResponseEntity.noContent().build();
     }

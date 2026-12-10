@@ -301,3 +301,8 @@
     height: 22px;
   }
 }
+
+/* A [hidden] attribútum a fenti display szabályok mellett is érvényes marad (kétlépcsős belépés: a két lépés váltja egymást) */
+.auth-form[hidden] {
+  display: none;
+}

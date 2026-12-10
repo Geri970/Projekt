@@ -251,6 +251,16 @@
   text-decoration: none;
 }
 
+/* A kilépés gombja az alsó menüben (button): a linkekkel azonos kinézet */
+button.tab {
+  padding: 0;
+  font: inherit;
+  font-size: 0.6875rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
 .tab__icon {
   position: relative;
   display: flex;

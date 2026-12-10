@@ -1,0 +1,1226 @@
+EDUSPHERE – BACK-END v25: iskolakezelés a tanári oldalon (meghívó link, kilépés, iskolára szűkített felhasználólista)
+
+Előfeltétel: futtasd le egyszer a backend/migration_meghivo.sql fájlt (új tábla: iskola_meghivok, új oszlop: iskola_tagsagok.invite_id), különben a szerver nem indul (ddl-auto=validate).
+Új fájl = ÚJ, meglévő fájl cseréje = MÓDOSÍTOTT (a teljes fájl tartalmát másold be).
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/SchoolAccess.java (ÚJ) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.Role;
+import hu.csongor.demo.entity.School;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+// Közös ellenőrzések az iskolához kötődő műveletekhez (tagság, meghívó): létezik-e az iskola / felhasználó,
+// és az iskola aktív tanára vagy az admin végzi-e a műveletet. Egy helyen van, hogy ne másolódjon a szabály.
+@Component
+public class SchoolAccess {
+
+    private final SchoolMemberRepository memberRepository;
+    private final SchoolRepository schoolRepository;
+    private final UserRepository userRepository;
+
+    public SchoolAccess(
+            SchoolMemberRepository memberRepository,
+            SchoolRepository schoolRepository,
+            UserRepository userRepository) {
+
+        this.memberRepository = memberRepository;
+        this.schoolRepository = schoolRepository;
+        this.userRepository = userRepository;
+    }
+
+    // Az iskola aktív tanára vagy az admin kell. Hibák: 404 (iskola / felhasználó), 403
+    public User requireSchoolTeacher(Integer actorId, Integer schoolId) {
+
+        findActiveSchool(schoolId);
+        User actor = findActiveUser(actorId);
+
+        boolean isAdmin = Role.ADMIN.equals(actor.getRole());
+        boolean isSchoolTeacher = memberRepository.existsBySchoolIdAndUserIdAndRoleAndStatus(
+                schoolId, actorId, Role.TEACHER, MembershipStatus.ACTIVE);
+
+        if (!isAdmin && !isSchoolTeacher) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez az iskola tanára kell lenned!");
+        }
+        return actor;
+    }
+
+    public School findActiveSchool(Integer id) {
+
+        if (id == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "schoolId", "Nincs ilyen iskola!");
+        }
+        return schoolRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "schoolId", "Nincs ilyen iskola!"));
+    }
+
+    public User findActiveUser(Integer id) {
+
+        if (id == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!");
+        }
+        return userRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/entity/SchoolInvite.java (ÚJ) =====
+package hu.csongor.demo.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.time.LocalDateTime;
+
+// Az iskola meghívó linkje: aki a kóddal érkezik, jóváhagyás nélkül lesz az iskola tagja.
+// Egy iskolának egyszerre egy érvényes meghívója van (az újonnan generált a régit visszavonja).
+@Entity
+@Table(name = "iskola_meghivok")
+public class SchoolInvite {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(name = "school_id")
+    private Integer schoolId;
+
+    // A link végén lévő véletlen kód (pl. K7X9-Q2MA-4RT8)
+    @Column(name = "code")
+    private String code;
+
+    // Az a tanár, aki a meghívót létrehozta (a fogadó oldalon ő hív meg)
+    @Column(name = "created_by")
+    private Integer createdBy;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
+    @Column(name = "expires_at")
+    private LocalDateTime expiresAt;
+
+    // Ha ki van töltve, a meghívó vissza van vonva
+    @Column(name = "revoked_at")
+    private LocalDateTime revokedAt;
+
+    public Integer getId() { return id; }
+
+    public Integer getSchoolId() { return schoolId; }
+    public void setSchoolId(Integer schoolId) { this.schoolId = schoolId; }
+
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
+
+    public Integer getCreatedBy() { return createdBy; }
+    public void setCreatedBy(Integer createdBy) { this.createdBy = createdBy; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDateTime getExpiresAt() { return expiresAt; }
+    public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
+
+    public LocalDateTime getRevokedAt() { return revokedAt; }
+    public void setRevokedAt(LocalDateTime revokedAt) { this.revokedAt = revokedAt; }
+
+    // Érvényes: nincs visszavonva és még nem járt le
+    public boolean isValidAt(LocalDateTime moment) {
+        return revokedAt == null && expiresAt.isAfter(moment);
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/repository/SchoolInviteRepository.java (ÚJ) =====
+package hu.csongor.demo.repository;
+
+import hu.csongor.demo.entity.SchoolInvite;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface SchoolInviteRepository
+        extends JpaRepository<SchoolInvite, Integer> {
+
+    Optional<SchoolInvite> findByCode(String code);
+
+    boolean existsByCode(String code);
+
+    // Az iskola még vissza nem vont meghívói (a lejáratot a szolgáltatás nézi)
+    List<SchoolInvite> findBySchoolIdAndRevokedAtIsNull(Integer schoolId);
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/dto/response/InviteResponse.java (ÚJ) =====
+package hu.csongor.demo.dto.response;
+
+import java.time.LocalDateTime;
+
+// Az iskola érvényes meghívója a tanárnak (a Meghívó link ablakhoz).
+//   code        – a link végén lévő kód
+//   joinedCount – hányan csatlakoztak már ezzel a meghívóval
+public record InviteResponse(
+        String code,
+        LocalDateTime createdAt,
+        LocalDateTime expiresAt,
+        long joinedCount) {
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/dto/response/InvitePreviewResponse.java (ÚJ) =====
+package hu.csongor.demo.dto.response;
+
+import java.time.LocalDateTime;
+
+// A meghívó fogadó oldalának nyilvános adatai. Csak az iskola nyilvános adatait és a meghívó tanár nevét tartalmazza.
+public record InvitePreviewResponse(
+        Integer schoolId,
+        String schoolName,
+        String varos,
+        long tanarokSzama,
+        long diakokSzama,
+        String invitedBy,
+        LocalDateTime expiresAt) {
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/dto/request/InviteAcceptRequest.java (ÚJ) =====
+package hu.csongor.demo.dto.request;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+// A meghívó elfogadása: ki csatlakozik (JWT híján a kliens szava).
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record InviteAcceptRequest(Integer userId) {
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/InviteService.java (ÚJ) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.dto.request.InviteAcceptRequest;
+import hu.csongor.demo.dto.response.InvitePreviewResponse;
+import hu.csongor.demo.dto.response.InviteResponse;
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.Role;
+import hu.csongor.demo.entity.School;
+import hu.csongor.demo.entity.SchoolInvite;
+import hu.csongor.demo.entity.SchoolMember;
+import hu.csongor.demo.entity.SchoolStatus;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.SchoolInviteRepository;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+// Az iskola meghívó linkje: a tanár létrehozza / visszavonja, az érkező diák jóváhagyás nélkül csatlakozik.
+// A kód 12 véletlen karakter (SecureRandom), a félreérthető karakterek (0, O, 1, I, L) nélkül.
+@Service
+public class InviteService {
+
+    private static final int VALID_DAYS = 7;
+    private static final String CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private static final int CODE_LENGTH = 12;
+    private static final int CODE_GROUP = 4;
+
+    private final SecureRandom random = new SecureRandom();
+
+    private final SchoolInviteRepository inviteRepository;
+    private final SchoolMemberRepository memberRepository;
+    private final SchoolRepository schoolRepository;
+    private final UserRepository userRepository;
+    private final SchoolAccess access;
+
+    public InviteService(
+            SchoolInviteRepository inviteRepository,
+            SchoolMemberRepository memberRepository,
+            SchoolRepository schoolRepository,
+            UserRepository userRepository,
+            SchoolAccess access) {
+
+        this.inviteRepository = inviteRepository;
+        this.memberRepository = memberRepository;
+        this.schoolRepository = schoolRepository;
+        this.userRepository = userRepository;
+        this.access = access;
+    }
+
+    // --- Az iskola tanárainak ---
+
+    // Az iskola érvényes meghívója. Hibák: 403, 404 (nincs érvényes meghívó)
+    public InviteResponse getCurrent(Integer schoolId, Integer actorId) {
+
+        access.requireSchoolTeacher(actorId, schoolId);
+        SchoolInvite invite = findValidInvite(schoolId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs érvényes meghívó link."));
+        return toResponse(invite);
+    }
+
+    // Új meghívó: a régi érvénytelen lesz. Hibák: 400 (az iskola nincs jóváhagyva), 403, 404
+    @Transactional
+    public InviteResponse create(Integer schoolId, Integer actorId) {
+
+        access.requireSchoolTeacher(actorId, schoolId);
+        School school = access.findActiveSchool(schoolId);
+        if (!SchoolStatus.isApproved(school.getStatusz())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak jóváhagyott iskolához lehet meghívót készíteni!");
+        }
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        revokeAll(schoolId, now);
+
+        SchoolInvite invite = new SchoolInvite();
+        invite.setSchoolId(schoolId);
+        invite.setCode(generateUniqueCode());
+        invite.setCreatedBy(actorId);
+        invite.setCreatedAt(now);
+        invite.setExpiresAt(now.plusDays(VALID_DAYS));
+        return toResponse(inviteRepository.save(invite));
+    }
+
+    // A meghívó visszavonása. Siker: nincs tartalom. Hibák: 403, 404
+    @Transactional
+    public void revoke(Integer schoolId, Integer actorId) {
+
+        access.requireSchoolTeacher(actorId, schoolId);
+        revokeAll(schoolId, LocalDateTime.now().withNano(0));
+    }
+
+    // --- A meghívott diák ---
+
+    // A fogadó oldal adatai (nyilvános). Hiba: 404 (érvénytelen, visszavont vagy lejárt meghívó)
+    public InvitePreviewResponse preview(String code) {
+
+        SchoolInvite invite = findUsableInvite(code);
+        School school = access.findActiveSchool(invite.getSchoolId());
+        String invitedBy = userRepository.findById(invite.getCreatedBy()).map(User::getName).orElse(null);
+
+        return new InvitePreviewResponse(
+                school.getId(),
+                school.getName(),
+                school.getVaros(),
+                memberRepository.countBySchoolIdAndRoleAndStatus(school.getId(), Role.TEACHER, MembershipStatus.ACTIVE),
+                memberRepository.countBySchoolIdAndRoleAndStatus(school.getId(), Role.STUDENT, MembershipStatus.ACTIVE),
+                invitedBy,
+                invite.getExpiresAt());
+    }
+
+    // Csatlakozás a meghívóval: azonnal aktív tag. Hibák: 403 (nem diák), 404, 409 (már tag / függő kérelme van)
+    @Transactional
+    public void accept(String code, InviteAcceptRequest request) {
+
+        SchoolInvite invite = findUsableInvite(code);
+        School school = access.findActiveSchool(invite.getSchoolId());
+        if (!SchoolStatus.isApproved(school.getStatusz())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, null, "A meghívó érvénytelen vagy lejárt.");
+        }
+
+        User user = access.findActiveUser(request.userId());
+        if (!Role.STUDENT.equals(user.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Meghívóval csak diák csatlakozhat iskolához!");
+        }
+        if (memberRepository.existsByUserIdAndStatus(user.getId(), MembershipStatus.ACTIVE)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Már tagja vagy egy iskolának!");
+        }
+        if (memberRepository.existsByUserIdAndStatus(user.getId(), MembershipStatus.PENDING)) {
+            throw new ApiException(HttpStatus.CONFLICT, null,
+                    "Van függő csatlakozási kérelmed. Vond vissza, és utána fogadd el a meghívót!");
+        }
+        if (schoolRepository.existsByFounderIdAndStatuszIgnoreCaseAndIsDeletedFalse(user.getId(), SchoolStatus.PENDING)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Az iskola-kérelmed még elbírálásra vár!");
+        }
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        SchoolMember member = memberRepository
+                .findBySchoolIdAndUserId(school.getId(), user.getId())
+                .orElseGet(SchoolMember::new);
+        member.setSchoolId(school.getId());
+        member.setUserId(user.getId());
+        member.setRole(Role.STUDENT);
+        member.setFounder(false);
+        member.setStatus(MembershipStatus.ACTIVE);
+        member.setRequestedAt(now);
+        member.setDecidedAt(now);
+        member.setDecidedBy(invite.getCreatedBy());
+        member.setInviteId(invite.getId());
+        memberRepository.save(member);
+
+        user.setSchoolId(school.getId());
+        user.setUpdatedAt(now);
+        userRepository.save(user);
+    }
+
+    // --- Segédmetódusok ---
+
+    private Optional<SchoolInvite> findValidInvite(Integer schoolId) {
+
+        LocalDateTime now = LocalDateTime.now();
+        return inviteRepository
+                .findBySchoolIdAndRevokedAtIsNull(schoolId)
+                .stream()
+                .filter(invite -> invite.isValidAt(now))
+                .findFirst();
+    }
+
+    private SchoolInvite findUsableInvite(String code) {
+
+        String normalized = code == null ? "" : code.trim().toUpperCase();
+        return inviteRepository
+                .findByCode(normalized)
+                .filter(invite -> invite.isValidAt(LocalDateTime.now()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "A meghívó érvénytelen vagy lejárt."));
+    }
+
+    private void revokeAll(Integer schoolId, LocalDateTime now) {
+
+        inviteRepository.findBySchoolIdAndRevokedAtIsNull(schoolId).forEach(invite -> {
+            invite.setRevokedAt(now);
+            inviteRepository.save(invite);
+        });
+    }
+
+    private InviteResponse toResponse(SchoolInvite invite) {
+
+        return new InviteResponse(
+                invite.getCode(),
+                invite.getCreatedAt(),
+                invite.getExpiresAt(),
+                memberRepository.countByInviteId(invite.getId()));
+    }
+
+    // Pl. K7X9-Q2MA-4RT8; ütközés esetén újat sorsol
+    private String generateUniqueCode() {
+
+        String code;
+        do {
+            StringBuilder builder = new StringBuilder();
+            for (int index = 0; index < CODE_LENGTH; index++) {
+                if (index > 0 && index % CODE_GROUP == 0) {
+                    builder.append('-');
+                }
+                builder.append(CODE_ALPHABET.charAt(random.nextInt(CODE_ALPHABET.length())));
+            }
+            code = builder.toString();
+        } while (inviteRepository.existsByCode(code));
+        return code;
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/controller/InviteController.java (ÚJ) =====
+package hu.csongor.demo.controller;
+
+import hu.csongor.demo.dto.request.InviteAcceptRequest;
+import hu.csongor.demo.dto.response.InvitePreviewResponse;
+import hu.csongor.demo.dto.response.InviteResponse;
+import hu.csongor.demo.service.InviteService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+// Az iskola meghívó linkje. Az /school/{id} végpontok az iskola tanárainak szólnak (actorId a kliens szava, JWT híján),
+// a /{code} végpontok a meghívott diáknak. Hibák JSON-ban: { field, message }.
+@RestController
+@RequestMapping("/api/invite")
+public class InviteController {
+
+    private final InviteService inviteService;
+
+    public InviteController(InviteService inviteService) {
+        this.inviteService = inviteService;
+    }
+
+    // Az iskola érvényes meghívója. Hiba: 403 / 404 (nincs érvényes meghívó)
+    @GetMapping("/school/{schoolId}")
+    public InviteResponse getCurrent(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        return inviteService.getCurrent(schoolId, actorId);
+    }
+
+    // Új meghívó (a régi érvénytelen lesz). Siker: 201
+    @PostMapping("/school/{schoolId}")
+    public ResponseEntity<InviteResponse> create(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(inviteService.create(schoolId, actorId));
+    }
+
+    // A meghívó visszavonása. Siker: 204
+    @DeleteMapping("/school/{schoolId}")
+    public ResponseEntity<Void> revoke(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        inviteService.revoke(schoolId, actorId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // A fogadó oldal nyilvános adatai. Hiba: 404 (érvénytelen / lejárt)
+    @GetMapping("/{code}")
+    public InvitePreviewResponse preview(@PathVariable String code) {
+        return inviteService.preview(code);
+    }
+
+    // Csatlakozás a meghívóval. Siker: 204. Hiba: 403 / 404 / 409
+    @PostMapping("/{code}/accept")
+    public ResponseEntity<Void> accept(@PathVariable String code, @RequestBody InviteAcceptRequest request) {
+        inviteService.accept(code, request);
+        return ResponseEntity.noContent().build();
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/entity/SchoolMember.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.time.LocalDateTime;
+
+// Egy felhasználó kapcsolata egy iskolával (csatlakozási kérelem, majd tagság). Egy felhasználó egy iskolával legfeljebb egy sort kap.
+@Entity
+@Table(name = "iskola_tagsagok")
+public class SchoolMember {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(name = "school_id")
+    private Integer schoolId;
+
+    @Column(name = "user_id")
+    private Integer userId;
+
+    // DIAK / TANAR (lásd Role): az iskolán belüli szerepkör
+    @Column(name = "role")
+    private String role;
+
+    // Az iskola alapítója (az admin jóváhagyásakor kapja a tanári rangot)
+    @Column(name = "is_founder")
+    private Boolean founder;
+
+    // PENDING / ACTIVE / REJECTED (lásd MembershipStatus)
+    @Column(name = "status")
+    private String status;
+
+    @Column(name = "requested_at")
+    private LocalDateTime requestedAt;
+
+    @Column(name = "decided_at")
+    private LocalDateTime decidedAt;
+
+    // Aki a kérelemről döntött (felhasználó azonosító)
+    @Column(name = "decided_by")
+    private Integer decidedBy;
+
+    // A meghívó, amellyel a tag csatlakozott (kérelemmel csatlakozóknál üres)
+    @Column(name = "invite_id")
+    private Integer inviteId;
+
+    public Integer getId() { return id; }
+
+    public Integer getSchoolId() { return schoolId; }
+    public void setSchoolId(Integer schoolId) { this.schoolId = schoolId; }
+
+    public Integer getUserId() { return userId; }
+    public void setUserId(Integer userId) { this.userId = userId; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
+
+    public Boolean getFounder() { return founder; }
+    public void setFounder(Boolean founder) { this.founder = founder; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public LocalDateTime getRequestedAt() { return requestedAt; }
+    public void setRequestedAt(LocalDateTime requestedAt) { this.requestedAt = requestedAt; }
+
+    public LocalDateTime getDecidedAt() { return decidedAt; }
+    public void setDecidedAt(LocalDateTime decidedAt) { this.decidedAt = decidedAt; }
+
+    public Integer getDecidedBy() { return decidedBy; }
+    public void setDecidedBy(Integer decidedBy) { this.decidedBy = decidedBy; }
+
+    public Integer getInviteId() { return inviteId; }
+    public void setInviteId(Integer inviteId) { this.inviteId = inviteId; }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/repository/SchoolMemberRepository.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.repository;
+
+import hu.csongor.demo.entity.SchoolMember;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface SchoolMemberRepository
+        extends JpaRepository<SchoolMember, Integer> {
+
+    // Egy felhasználó összes iskolai kapcsolata, a legújabb elöl
+    List<SchoolMember> findByUserIdOrderByRequestedAtDesc(Integer userId);
+
+    Optional<SchoolMember> findBySchoolIdAndUserId(Integer schoolId, Integer userId);
+
+    boolean existsByUserIdAndStatus(Integer userId, String status);
+
+    // A tanári jogosultság ellenőrzéséhez: aktív tanár-e az adott iskolában
+    boolean existsBySchoolIdAndUserIdAndRoleAndStatus(Integer schoolId, Integer userId, String role, String status);
+
+    // Az iskola kérelmei egy állapotban, a legrégebbi elöl
+    List<SchoolMember> findBySchoolIdAndStatusOrderByRequestedAtAsc(Integer schoolId, String status);
+
+    // Az iskola aktív tanárainak / diákjainak száma (a csatlakozás oldal kártyáihoz)
+    long countBySchoolIdAndRoleAndStatus(Integer schoolId, String role, String status);
+
+    // Az iskola tagjai egy állapotban (pl. az aktív tagok a felhasználólistához)
+    List<SchoolMember> findBySchoolIdAndStatus(Integer schoolId, String status);
+
+    // Hányan csatlakoztak egy meghívóval
+    long countByInviteId(Integer inviteId);
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/repository/UserRepository.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.repository;
+
+import hu.csongor.demo.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface UserRepository
+        extends JpaRepository<User, Integer> {
+
+    boolean existsByName(String name);
+
+    boolean existsByEmail(String email);
+
+    // A profil módosításakor a saját rekordot nem számítjuk ütközésnek
+    boolean existsByNameAndIdNot(String name, Integer id);
+
+    boolean existsByEmailAndIdNot(String email, Integer id);
+
+    User findByName(String name);
+
+    Integer countByRole(String role);
+    List<User> findByIsDeleted(Boolean isDeleted);
+
+    Integer countByIsBanned(Boolean isBanned);
+
+    // Az iskola felhasználói (a tanári felhasználólistához)
+    List<User> findBySchoolIdAndIsDeleted(Integer schoolId, Boolean isDeleted);
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/MembershipService.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.dto.request.MembershipRequest;
+import hu.csongor.demo.dto.response.MembershipResponse;
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.Role;
+import hu.csongor.demo.entity.School;
+import hu.csongor.demo.entity.SchoolMember;
+import hu.csongor.demo.entity.SchoolStatus;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.SchoolRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+// Az iskolai csatlakozás: a diák kérelmet küld, az iskola tanárai döntenek. Egy felhasználó egyszerre egy iskola tagja lehet
+// (az aktív tagság iskolája a user.school_id oszlopban is megjelenik, így a többi oldal egyszerűen kérdezheti).
+@Service
+public class MembershipService {
+
+    private final SchoolMemberRepository memberRepository;
+    private final SchoolRepository schoolRepository;
+    private final UserRepository userRepository;
+    private final SchoolAccess access;
+
+    public MembershipService(
+            SchoolMemberRepository memberRepository,
+            SchoolRepository schoolRepository,
+            UserRepository userRepository,
+            SchoolAccess access) {
+
+        this.memberRepository = memberRepository;
+        this.schoolRepository = schoolRepository;
+        this.userRepository = userRepository;
+        this.access = access;
+    }
+
+    // --- Diák ---
+
+    // Hibák: 403 (nem diák), 404 (nincs ilyen felhasználó / iskola), 400 (az iskola nincs jóváhagyva), 409 (már tag / van függő kérelme)
+    public MembershipResponse requestToJoin(MembershipRequest request) {
+
+        User user = access.findActiveUser(request.userId());
+        if (!Role.STUDENT.equals(user.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak diák kérhet csatlakozást iskolához!");
+        }
+
+        School school = access.findActiveSchool(request.schoolId());
+        if (!SchoolStatus.isApproved(school.getStatusz())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "schoolId", "Az iskola nincs jóváhagyva!");
+        }
+        if (memberRepository.existsByUserIdAndStatus(user.getId(), MembershipStatus.ACTIVE)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Már tagja vagy egy iskolának!");
+        }
+        if (memberRepository.existsByUserIdAndStatus(user.getId(), MembershipStatus.PENDING)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Már van függő csatlakozási kérelmed!");
+        }
+        if (schoolRepository.existsByFounderIdAndStatuszIgnoreCaseAndIsDeletedFalse(user.getId(), SchoolStatus.PENDING)) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Az iskola-kérelmed még elbírálásra vár!");
+        }
+
+        // Elutasítás után ugyanahhoz az iskolához újra lehet kérni: a meglévő sort élesztjük újra
+        SchoolMember member = memberRepository
+                .findBySchoolIdAndUserId(school.getId(), user.getId())
+                .orElseGet(SchoolMember::new);
+        member.setSchoolId(school.getId());
+        member.setUserId(user.getId());
+        member.setRole(Role.STUDENT);
+        member.setFounder(false);
+        member.setStatus(MembershipStatus.PENDING);
+        member.setRequestedAt(LocalDateTime.now().withNano(0));
+        member.setDecidedAt(null);
+        member.setDecidedBy(null);
+
+        return toResponses(List.of(memberRepository.save(member))).get(0);
+    }
+
+    // A felhasználó összes iskolai kapcsolata (a legújabb elöl)
+    public List<MembershipResponse> getUserMemberships(Integer userId) {
+
+        access.findActiveUser(userId);
+        return toResponses(memberRepository.findByUserIdOrderByRequestedAtDesc(userId));
+    }
+
+    // A saját, még el nem bírált kérelem visszavonása. Hibák: 403 (nem a sajátja), 404, 409 (már el van bírálva)
+    public void cancelRequest(Integer membershipId, Integer userId) {
+
+        SchoolMember member = findMember(membershipId);
+        if (!member.getUserId().equals(userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját kérelmedet vonhatod vissza!");
+        }
+        if (!MembershipStatus.PENDING.equals(member.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Csak függő kérelem vonható vissza!");
+        }
+        memberRepository.delete(member);
+    }
+
+    // Kilépés az iskolából (a saját aktív tagság megszüntetése). A tag visszaváltozik "iskola nélküli" diákká,
+    // és bármikor csatlakozhat másik iskolához. A tanár szakkörei az utódjáig tanár nélkül maradnak.
+    // Hibák: 403 (az alapító nem léphet ki), 404 (nincs aktív tagság)
+    @Transactional
+    public void leave(Integer userId) {
+
+        User user = access.findActiveUser(userId);
+        SchoolMember member = memberRepository
+                .findByUserIdOrderByRequestedAtDesc(userId)
+                .stream()
+                .filter(found -> MembershipStatus.ACTIVE.equals(found.getStatus()))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nem vagy tagja egy iskolának sem!"));
+
+        if (Boolean.TRUE.equals(member.getFounder())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null,
+                    "Az alapító nem léphet ki az iskolából, az alapítói rangot csak az admin vonhatja meg!");
+        }
+
+        user.setSchoolId(null);
+        if (Role.TEACHER.equals(user.getRole())) {
+            user.setRole(Role.STUDENT);
+        }
+        user.setUpdatedAt(LocalDateTime.now().withNano(0));
+        userRepository.save(user);
+        memberRepository.delete(member);
+    }
+
+    // --- Az iskola tanárai ---
+
+    // Az iskola függő kérelmei. Hibák: 403 (nem az iskola tanára), 404
+    public List<MembershipResponse> getPendingRequests(Integer schoolId, Integer actorId) {
+
+        access.requireSchoolTeacher(actorId, schoolId);
+        return toResponses(memberRepository
+                .findBySchoolIdAndStatusOrderByRequestedAtAsc(schoolId, MembershipStatus.PENDING));
+    }
+
+    // Elfogadás: a diák az iskola tagja lesz. Hibák: 403, 404, 409 (már el van bírálva / a diák közben máshol tag lett)
+    @Transactional
+    public MembershipResponse decide(Integer membershipId, Integer actorId, boolean approve) {
+
+        SchoolMember member = findMember(membershipId);
+        access.requireSchoolTeacher(actorId, member.getSchoolId());
+        if (!MembershipStatus.PENDING.equals(member.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "Ez a kérelem már el van bírálva!");
+        }
+
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        if (approve) {
+            User student = access.findActiveUser(member.getUserId());
+            if (memberRepository.existsByUserIdAndStatus(student.getId(), MembershipStatus.ACTIVE)) {
+                throw new ApiException(HttpStatus.CONFLICT, null, "A diák közben másik iskola tagja lett!");
+            }
+            student.setSchoolId(member.getSchoolId());
+            student.setUpdatedAt(now);
+            userRepository.save(student);
+        }
+
+        member.setStatus(approve ? MembershipStatus.ACTIVE : MembershipStatus.REJECTED);
+        member.setDecidedAt(now);
+        member.setDecidedBy(actorId);
+
+        return toResponses(List.of(memberRepository.save(member))).get(0);
+    }
+
+    // --- Segédmetódusok ---
+
+    private SchoolMember findMember(Integer id) {
+
+        return memberRepository
+                .findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen kérelem!"));
+    }
+
+    // A listához az iskolák és a felhasználók egy-egy kéréssel töltődnek (nem soronként)
+    private List<MembershipResponse> toResponses(List<SchoolMember> members) {
+
+        Map<Integer, School> schools = indexById(
+                schoolRepository.findAllById(idsOf(members, SchoolMember::getSchoolId)), School::getId);
+        Map<Integer, User> users = indexById(
+                userRepository.findAllById(idsOf(members, SchoolMember::getUserId)), User::getId);
+
+        return members.stream().map(member -> {
+            School school = schools.get(member.getSchoolId());
+            User user = users.get(member.getUserId());
+            return new MembershipResponse(
+                    member.getId(),
+                    member.getSchoolId(),
+                    school == null ? null : school.getName(),
+                    school == null ? null : school.getVaros(),
+                    member.getUserId(),
+                    user == null ? null : user.getName(),
+                    user == null ? null : user.getEmail(),
+                    member.getRole(),
+                    Boolean.TRUE.equals(member.getFounder()),
+                    member.getStatus(),
+                    member.getRequestedAt());
+        }).toList();
+    }
+
+    private Collection<Integer> idsOf(List<SchoolMember> members, Function<SchoolMember, Integer> idGetter) {
+        return members.stream().map(idGetter).distinct().toList();
+    }
+
+    private <T> Map<Integer, T> indexById(List<T> items, Function<T, Integer> idGetter) {
+        return items.stream().collect(Collectors.toMap(idGetter, Function.identity()));
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/controller/MembershipController.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.controller;
+
+import hu.csongor.demo.dto.request.MembershipRequest;
+import hu.csongor.demo.dto.response.MembershipResponse;
+import hu.csongor.demo.service.MembershipService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+// Az iskolai csatlakozás végpontjai: kérelem küldése, saját kapcsolatok, visszavonás, az iskola tanárainak döntése.
+// Hibák JSON-ban: { field, message }. A felhasználó azonosítója JWT híján a kliens szava.
+@RestController
+@RequestMapping("/api/membership")
+public class MembershipController {
+
+    private final MembershipService membershipService;
+
+    public MembershipController(MembershipService membershipService) {
+        this.membershipService = membershipService;
+    }
+
+    // Csatlakozási kérelem. Siker: 201 + a kérelem. Hiba: 400 / 403 / 404 / 409
+    @PostMapping
+    public ResponseEntity<MembershipResponse> requestToJoin(@RequestBody MembershipRequest request) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(membershipService.requestToJoin(request));
+    }
+
+    // A felhasználó iskolai kapcsolatai (kérelmek és tagság), a legújabb elöl
+    @GetMapping("/user/{userId}")
+    public List<MembershipResponse> getUserMemberships(@PathVariable Integer userId) {
+        return membershipService.getUserMemberships(userId);
+    }
+
+    // A saját függő kérelem visszavonása. Siker: 204. Hiba: 403 / 404 / 409
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> cancelRequest(@PathVariable Integer id, @RequestParam Integer userId) {
+        membershipService.cancelRequest(id, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Kilépés az iskolából. Siker: 204. Hiba: 403 (alapító) / 404
+    @DeleteMapping("/leave")
+    public ResponseEntity<Void> leave(@RequestParam Integer userId) {
+        membershipService.leave(userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Az iskola függő kérelmei (az iskola tanárainak). Hiba: 403 / 404
+    @GetMapping("/school/{schoolId}")
+    public List<MembershipResponse> getPendingRequests(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        return membershipService.getPendingRequests(schoolId, actorId);
+    }
+
+    @PutMapping("/{id}/approve")
+    public MembershipResponse approve(@PathVariable Integer id, @RequestParam Integer actorId) {
+        return membershipService.decide(id, actorId, true);
+    }
+
+    @PutMapping("/{id}/reject")
+    public MembershipResponse reject(@PathVariable Integer id, @RequestParam Integer actorId) {
+        return membershipService.decide(id, actorId, false);
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/service/UserService.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.service;
+
+import hu.csongor.demo.dto.response.UserResponse;
+import hu.csongor.demo.entity.MembershipStatus;
+import hu.csongor.demo.entity.SchoolMember;
+import hu.csongor.demo.entity.User;
+import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.repository.ClubRepository;
+import hu.csongor.demo.repository.SchoolMemberRepository;
+import hu.csongor.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class UserService {
+
+    private static final String STUDENT = "DIAK";
+    private static final String TEACHER = "TANAR";
+    private static final String ADMIN = "SUPERADMIN";
+
+    private final UserRepository userRepository;
+    private final ClubRepository clubRepository;
+    private final SchoolMemberRepository memberRepository;
+
+    public UserService(
+            UserRepository userRepository,
+            ClubRepository clubRepository,
+            SchoolMemberRepository memberRepository) {
+
+        this.userRepository = userRepository;
+        this.clubRepository = clubRepository;
+        this.memberRepository = memberRepository;
+    }
+
+    // --- Lista (csak tanár / admin kérheti) ---
+
+    // A tanár csak a saját iskolájának felhasználóit látja (iskola nélküli tanár: üres lista), az admin mindenkit
+    public List<UserResponse> getUsers(Integer actorId) {
+
+        User actor = requireManager(actorId);
+
+        List<User> users = ADMIN.equals(actor.getRole())
+                ? userRepository.findByIsDeleted(false)
+                : actor.getSchoolId() == null
+                        ? List.of()
+                        : userRepository.findBySchoolIdAndIsDeleted(actor.getSchoolId(), false);
+
+        Set<Integer> founderIds = founderIdsOf(users);
+        return users
+                .stream()
+                .map(user -> toResponse(user, founderIds.contains(user.getId())))
+                .toList();
+    }
+
+    // --- Műveletek: mindegyiknél az actorId a műveletet végző tanár ---
+
+    public UserResponse tiltas(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+        user.setIsBanned(true);
+        return save(user);
+    }
+
+    public UserResponse feloldas(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+        user.setIsBanned(false);
+        return save(user);
+    }
+
+    public UserResponse tanarraTesz(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+
+        if (!STUDENT.equals(user.getRole())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak diákot lehet tanárrá tenni!");
+        }
+        user.setRole(TEACHER);
+        syncMembershipRole(user, TEACHER);
+        return save(user);
+    }
+
+    public UserResponse diakkaTesz(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+
+        if (!TEACHER.equals(user.getRole())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, null, "Csak tanárt lehet diákká tenni!");
+        }
+        requireNoClubs(user);
+        user.setRole(STUDENT);
+        syncMembershipRole(user, STUDENT);
+        return save(user);
+    }
+
+    public void torles(Integer id, Integer actorId) {
+
+        User user = findManageableUser(id, actorId);
+
+        requireNoClubs(user);
+        user.setIsDeleted(true);
+        user.setDeletedAt(LocalDateTime.now().withNano(0));
+        userRepository.save(user);
+        memberRepository.deleteAll(memberRepository.findByUserIdOrderByRequestedAtDesc(user.getId()));
+    }
+
+    public Map<String, Object> getStats() {
+
+        Map<String, Object> stats = new HashMap<>();
+
+        stats.put("osszes", userRepository.count());
+        stats.put("diakok", userRepository.countByRole(STUDENT));
+        stats.put("tanarok", userRepository.countByRole(TEACHER));
+        stats.put("tiltott", userRepository.countByIsBanned(true));
+
+        return stats;
+    }
+
+    // --- Közös ellenőrzések ---
+
+    // Csak tanár vagy admin kezelhet felhasználókat
+    private User requireManager(Integer actorId) {
+
+        User actor = userRepository
+                .findById(actorId == null ? -1 : actorId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
+
+        if (!TEACHER.equals(actor.getRole()) && !ADMIN.equals(actor.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Ehhez a művelethez tanári jogosultság kell!");
+        }
+        return actor;
+    }
+
+    // A kezelhető felhasználó: létezik, nem a művelet végzője, admint csak admin módosíthat,
+    // a tanár csak a saját iskolájának tagját kezelheti, az alapítót pedig csak az admin
+    private User findManageableUser(Integer id, Integer actorId) {
+
+        User actor = requireManager(actorId);
+
+        if (actor.getId().equals(id)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, null, "Saját magadon nem hajthatod végre ezt a műveletet!");
+        }
+
+        User user = userRepository
+                .findById(id)
+                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Felhasználó nem található!"));
+
+        if (ADMIN.equals(user.getRole()) && !ADMIN.equals(actor.getRole())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, null, "Admin fiókját csak admin módosíthatja!");
+        }
+        if (!ADMIN.equals(actor.getRole())) {
+            boolean sameSchool = actor.getSchoolId() != null && actor.getSchoolId().equals(user.getSchoolId());
+            if (!sameSchool) {
+                throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját iskolád tagjait kezelheted!");
+            }
+            if (isFounder(user)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, null, "Az alapítót csak az admin kezelheti!");
+            }
+        }
+        return user;
+    }
+
+    // A tagság szerepe a user.role tükre: a kettőt együtt kell tartani
+    private void syncMembershipRole(User user, String role) {
+
+        if (user.getSchoolId() == null) {
+            return;
+        }
+        memberRepository
+                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
+                .ifPresent(member -> {
+                    member.setRole(role);
+                    memberRepository.save(member);
+                });
+    }
+
+    private boolean isFounder(User user) {
+
+        return user.getSchoolId() != null && memberRepository
+                .findBySchoolIdAndUserId(user.getSchoolId(), user.getId())
+                .map(member -> Boolean.TRUE.equals(member.getFounder()))
+                .orElse(false);
+    }
+
+    // Az adott felhasználók közül kik az iskolájuk alapítói
+    private Set<Integer> founderIdsOf(List<User> users) {
+
+        return users.stream()
+                .map(User::getSchoolId)
+                .filter(id -> id != null)
+                .distinct()
+                .flatMap(schoolId -> memberRepository.findBySchoolIdAndStatus(schoolId, MembershipStatus.ACTIVE).stream())
+                .filter(member -> Boolean.TRUE.equals(member.getFounder()))
+                .map(SchoolMember::getUserId)
+                .collect(Collectors.toSet());
+    }
+
+    // A szakkörrel rendelkező tanár nem válhat diákká és nem törölhető (a szakkörei árván maradnának)
+    private void requireNoClubs(User user) {
+
+        if (!clubRepository.findByTeacherIdAndDeletedFalse(user.getId()).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, null, "A tanárnak még vannak szakkörei, előbb töröld őket!");
+        }
+    }
+
+    private UserResponse save(User user) {
+
+        user.setUpdatedAt(LocalDateTime.now().withNano(0));
+        return toResponse(userRepository.save(user), isFounder(user));
+    }
+
+    private UserResponse toResponse(User user, boolean founder) {
+
+        return new UserResponse(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getRole(),
+                Boolean.TRUE.equals(user.getIsBanned()),
+                founder,
+                user.getCreatedAt());
+    }
+}
+
+===== FÁJL: src/main/java/hu/csongor/demo/dto/response/UserResponse.java (MÓDOSÍTOTT) =====
+package hu.csongor.demo.dto.response;
+
+import java.time.LocalDateTime;
+
+// A felhasználó adatai a tanári felhasználókezelő oldalnak (jelszót soha nem tartalmaz).
+//   role   – "DIAK", "TANAR" vagy "SUPERADMIN"
+//   banned – tiltott-e a fiók
+//   founder – az iskola alapítója-e (őt csak az admin kezelheti)
+public class UserResponse {
+
+    private final Integer id;
+    private final String name;
+    private final String email;
+    private final String role;
+    private final boolean banned;
+    private final boolean founder;
+    private final LocalDateTime createdAt;
+
+    public UserResponse(
+            Integer id,
+            String name,
+            String email,
+            String role,
+            boolean banned,
+            boolean founder,
+            LocalDateTime createdAt) {
+
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.role = role;
+        this.banned = banned;
+        this.founder = founder;
+        this.createdAt = createdAt;
+    }
+
+    public Integer getId() { return id; }
+    public String getName() { return name; }
+    public String getEmail() { return email; }
+    public String getRole() { return role; }
+    public boolean isBanned() { return banned; }
+    public boolean isFounder() { return founder; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+}
+
+===== FÁJL: backend/migration_meghivo.sql (ÚJ) =====
+-- v25: iskolai meghívó link (iskola_meghivok) + a tagság hivatkozása a meghívóra.
+-- Egyszer futtatandó a v22/v24-es adatbázison (phpMyAdmin / mysql). Adatot nem módosít.
+
+CREATE TABLE IF NOT EXISTS `iskola_meghivok` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `school_id` int(11) NOT NULL,
+  `code` varchar(20) NOT NULL,
+  `created_by` int(11) NOT NULL,
+  `created_at` datetime NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `revoked_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_meghivo_kod` (`code`),
+  KEY `idx_meghivo_iskola` (`school_id`),
+  CONSTRAINT `fk_meghivo_iskola` FOREIGN KEY (`school_id`) REFERENCES `iskolak` (`id`),
+  CONSTRAINT `fk_meghivo_tanar` FOREIGN KEY (`created_by`) REFERENCES `user` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `iskola_tagsagok`
+  ADD COLUMN `invite_id` int(11) DEFAULT NULL,
+  ADD KEY `idx_tagsag_meghivo` (`invite_id`),
+  ADD CONSTRAINT `fk_tagsag_meghivo` FOREIGN KEY (`invite_id`) REFERENCES `iskola_meghivok` (`id`) ON DELETE SET NULL;

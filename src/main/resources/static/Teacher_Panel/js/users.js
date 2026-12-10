@@ -1,6 +1,6 @@
 // users.js – a tanári Diákok és felhasználók oldal vezérlője: betöltés, szűrés, lapozás és a műveletek
 // (tanárrá / diákká tétel, tiltás, törlés), az iskola csatlakozási kérelmei és az iskolakezelő ablakok (meghívó, tanár hozzáadása, kilépés).
-// A kirajzolást a user-views.js / request-views.js, a szűrést a user-list.js végzi.
+// A kirajzolást a user-views.js / request-views.js, a szűrést a Shared/js/user-list.js végzi.
 
 import { requireLoggedInUser } from '../../Shared/js/session.js';
 import { initAppShell } from '../../Shared/js/shell.js';
@@ -13,8 +13,8 @@ import { initInviteDialog } from './invite-dialog.js';
 import { initLeaveDialog } from './leave-dialog.js';
 import { initTeacherDialog } from './teacher-dialog.js';
 import { renderRequestCount, renderRequests } from './request-views.js';
-import { USER_ACTIONS } from './user-actions.js';
-import { USER_FILTERS, countUsers, filterUsers } from './user-list.js';
+import { USER_ACTIONS } from '../../Shared/js/user-actions.js';
+import { USER_FILTERS, countUsers, filterUsers } from '../../Shared/js/user-list.js';
 import {
   renderEmptyState, renderRange, renderRows, renderSummary,
 } from './user-views.js';

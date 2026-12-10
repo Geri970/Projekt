@@ -3,6 +3,7 @@
 // (a szerverről érkező nevek így nem tudnak HTML-t becsempészni).
 
 import { formatDate } from '../../Shared/js/format.js';
+import { renderRange as renderRangeText } from '../../Shared/js/pagination.js';
 import { fillAvatar } from '../../Shared/js/person-avatar.js';
 import { fillRoleAndState } from '../../Shared/js/user-labels.js';
 
@@ -70,8 +71,6 @@ export function renderEmptyState({ isEmpty, hasAnyUser }) {
   document.querySelector('#user-table').hidden = isEmpty;
 }
 
-export function renderRange({ page, pageSize, shownCount, totalCount }) {
-  const first = shownCount === 0 ? 0 : (page - 1) * pageSize + 1;
-  const last = shownCount === 0 ? 0 : first + shownCount - 1;
-  document.querySelector('#users-range').textContent = `${first}–${last} megjelenítve, összesen ${totalCount}`;
+export function renderRange(range) {
+  renderRangeText(document.querySelector('#users-range'), range);
 }

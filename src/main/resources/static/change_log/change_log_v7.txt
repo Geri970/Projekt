@@ -1,0 +1,35 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v7
+(csomagok: EduSphere-projekt-v7.zip = front-end, EduSphere-backend-v7.zip = back-end; az előző: v6)
+
+ÚJ
+  - Student_Panel/ratings.html: az Értékeléseim oldal.
+      * "Új értékelés" űrlap: szakkör (csak olyan, amire jelentkeztél és még nem értékelted), csillagok (1-5), vélemény (legfeljebb 255 karakter)
+      * mezőnkénti hibajelzés (közös form-ui.js), a hiba a javítással eltűnik; küldés közben a gomb inaktív
+      * a szerver hibái a megfelelő mező alatt (csillag / vélemény) vagy az űrlap tetején látszanak
+      * ha nincs értékelhető szakkör: magyarázat és gomb a Szakkörök oldalra
+      * "Leadott értékeléseim": szakkör neve, csillagok, vélemény, dátum, a legfrissebb elöl; üres állapottal
+      * betöltési és hibaállapot "Újra" gombbal, világos és sötét mód, telefonos és számítógépes nézet
+  - Student_Panel/js/ratings.js (vezérlő), rating-views.js (kirajzolás), rating-list.js (melyik szakkört értékelheti, sorrend), rating-validate.js (űrlap-ellenőrzés), css/ratings.css.
+  - Student_Panel/css/star-rating.css: a csillagválasztó stílusa, kiemelve a home.css-ből (a főoldal és az új oldal közösen használja).
+  - Student_Panel/js/api.js: getMyRatings (GET /api/rating/user/{id}), createRating (POST /api/rating), fake változattal is.
+  - Shared/js/paths.js: új oldal: studentRatings. A főoldali "Értékelés küldése" gomb és az oldalsáv "Értékeléseim" pontja ide visz.
+  - backend/BACKEND-OLVASSEL.md: v7 szakasz.
+
+VÁLTOZOTT
+  - A fake értékelések azonosítója: szakkorId helyett clubId (mint a szervernél), kaptak szakkorName és userId mezőt is.
+  - home.html: a csillagválasztó külön CSS-fájlt tölt be (star-rating.css).
+
+BACK-END (EduSphere-backend-v7.zip)
+  - POST /api/rating: 201 siker esetén; hibák JSON-ban: 400 (star / opinion), 403 (nem jelentkezett a szakkörre), 404, 409 (már értékelte). Korábban sima szöveg és 200 OK volt.
+  - ÚJ SZABÁLY: csak olyan szakkört lehet értékelni, amire a diák jelentkezett; a vélemény kötelező, legfeljebb 255 karakter.
+  - A RatingResponse kapott "clubId" mezőt.
+  - RatingService: a három egyforma átalakító kód helyett egy toResponse metódus (DRY).
+  - Adatbázis-változás nincs.
+
+ELLENŐRZÉS (őszintén)
+  - Playwright, számítógépes és telefonos méret: főoldali gomb -> oldal, üres állapot (nincs értékelhető szakkör), a legördülő tartalma, üres űrlap hibái, kitöltés és küldés, a lista frissülése, az értékelés megjelenése a szakkör részletei oldalán, sötét mód, fake mód.
+    A szerver oldali szabályokat (403, 409, 400) közvetlen kérésekkel próbáltam ki. A teszt szerver a Spring szerződését utánozza az adatbázis-dump adataival.
+  - A Java kódot továbbra is csak Spring nélkül (stubokkal) fordítottam le; igazi Spring + MySQL próba nálatok az első éles teszt.
+
+FIGYELEM
+  - Telefonon az Értékeléseim oldal még nem érhető el menüből (az alsó sávban nincs helye, a Profil oldal fogja linkelni). Az oldalsáv és a főoldali gomb számítógépen működik.

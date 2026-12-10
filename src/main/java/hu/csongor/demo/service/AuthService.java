@@ -3,35 +3,46 @@ package hu.csongor.demo.service;
 import hu.csongor.demo.dto.request.LoginRequest;
 import hu.csongor.demo.dto.request.RegisterRequest;
 import hu.csongor.demo.dto.response.AuthResponse;
-import hu.csongor.demo.entity.User;
+import hu.csongor.demo.entity.AuditAction;
+import hu.csongor.demo.entity.Role;
 import hu.csongor.demo.exception.ApiException;
-import hu.csongor.demo.repository.UserRepository;
+import hu.csongor.demo.procedure.UserData;
+import hu.csongor.demo.procedure.UserProcedures;
+import hu.csongor.demo.security.JwtService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
 @Service
 public class AuthService {
 
-    // Regisztrációkor mindenki diák lesz. A tanári szerepkört csak később, külön (jogosult) művelettel lehet adni.
-    private static final String ROLE_STUDENT = "DIAK";
-
-    private final UserRepository userRepository;
+    private final UserProcedures users;
     private final BCryptPasswordEncoder passwordEncoder;
     private final AccountValidator accountValidator;
+    private final LoginChallengeStore challengeStore;
+    private final AuditService audit;
+    private final JwtService jwtService;
 
     public AuthService(
-            UserRepository userRepository,
+            UserProcedures users,
             BCryptPasswordEncoder passwordEncoder,
-            AccountValidator accountValidator) {
+            AccountValidator accountValidator,
+            LoginChallengeStore challengeStore,
+            AuditService audit,
+            JwtService jwtService) {
 
-        this.userRepository = userRepository;
+        this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.accountValidator = accountValidator;
+        this.challengeStore = challengeStore;
+        this.audit = audit;
+        this.jwtService = jwtService;
     }
 
+    // Regisztrációkor mindenki diák lesz. A tanári szerepkört csak később, külön (jogosult) művelettel lehet adni.
     public AuthResponse register(RegisterRequest request) {
 
         String username = trimmed(request.username());
@@ -40,54 +51,59 @@ public class AuthService {
 
         validateRegistration(username, email, password);
 
-        if (userRepository.existsByName(username)) {
+        UserProcedures.Conflict conflict = users.findConflict(username, email, UserProcedures.NEW_ACCOUNT);
+        if (conflict.nameTaken()) {
             throw new ApiException(HttpStatus.CONFLICT, "username", "Ez a felhasználónév már foglalt");
         }
-        if (userRepository.existsByEmail(email)) {
+        if (conflict.emailTaken()) {
             throw new ApiException(HttpStatus.CONFLICT, "email", "Ezzel az e-mail címmel már van fiók");
         }
 
-        LocalDateTime now = LocalDateTime.now().withNano(0);
+        Integer id = users.create(username, email, passwordEncoder.encode(password), Role.STUDENT,
+                LocalDateTime.now().withNano(0));
 
-        User user = new User();
-        user.setName(username);
-        user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(password));
-        user.setRole(ROLE_STUDENT);
-        user.setCreatedAt(now);
-        user.setUpdatedAt(now);
-        user.setIsDeleted(false);
-        user.setIsBanned(false);
-
-        userRepository.save(user);
-
-        return toAuthResponse(user);
+        return AuthResponse.of(id, username, Role.STUDENT, null, null, jwtService.issue(id));
     }
 
+    // Ha a fióknál be van kapcsolva a 2FA, a jelszó után csak egy challenge jegy jár, a belépést a TwoFactorService fejezi be.
     public AuthResponse login(LoginRequest request) {
 
         String username = trimmed(request.username());
         String password = request.password() == null ? "" : request.password();
 
-        User user = userRepository.findByName(username);
+        UserData user = users.findByName(username).orElse(null);
 
         // Nem létező, törölt vagy rossz jelszavú fiók ugyanazt a hibát adja,
         // így a válaszból nem derül ki, hogy egy felhasználónév létezik-e.
         boolean credentialsValid = user != null
-                && !Boolean.TRUE.equals(user.getIsDeleted())
-                && passwordEncoder.matches(password, user.getPassword());
+                && !user.deleted()
+                && passwordEncoder.matches(password, user.passwordHash());
 
         if (!credentialsValid) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "credentials", "Hibás felhasználónév vagy jelszó");
         }
 
         // A tiltást csak helyes jelszó után áruljuk el
-        if (Boolean.TRUE.equals(user.getIsBanned())) {
+        if (user.banned()) {
             throw new ApiException(HttpStatus.FORBIDDEN, null,
                     "A fiókodat letiltották. Fordulj a tanárodhoz vagy az adminisztrátorhoz.");
         }
 
-        return toAuthResponse(user);
+        if (user.hasTwoFactor()) {
+            return AuthResponse.challenge(challengeStore.create(user.id()));
+        }
+        return completeLogin(user);
+    }
+
+    // A sikeres belépés lezárása (a jelszó, és ha kell, a 2FA-kód is rendben volt): az admin belépését naplózza
+    @Transactional
+    public AuthResponse completeLogin(UserData user) {
+
+        if (Role.ADMIN.equals(user.role())) {
+            audit.recordOwnAction(user.id(), user.name(), AuditAction.ADMIN_LOGIN);
+        }
+        return AuthResponse.of(user.id(), user.name(), user.role(), user.avatar(), user.avatarColor(),
+                jwtService.issue(user.id()));
     }
 
     // --- Segédmetódusok ---
@@ -104,9 +120,4 @@ public class AuthService {
     private String trimmed(String value) {
         return value == null ? "" : value.trim();
     }
-
-    private AuthResponse toAuthResponse(User user) {
-        return new AuthResponse(user.getId(), user.getName(), user.getRole(), user.getAvatar(), user.getAvatarColor());
-    }
 }
-

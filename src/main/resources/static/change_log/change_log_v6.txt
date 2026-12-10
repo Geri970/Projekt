@@ -1,0 +1,35 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v6
+(csomagok: EduSphere-projekt-v6.zip = front-end, EduSphere-backend-v6.zip = back-end; az előző: v5)
+
+ÚJ
+  - Student_Panel/applications.html: a Saját jelentkezéseim oldal (menüben és telefonos alsó sávban is működik, a főoldali "Összes →" is ide visz).
+      * a bejelentkezett diák jelentkezései kártyákon: szakkör neve, kategória, időpont, helyszín, jelentkezés dátuma, állapot, a legfrissebb elöl
+      * szűrés kategória szerint (Összes / Szakkörök / Sportok) és keresés a felső sávban (a szakkör nevére)
+      * "Részletek" gomb a szakkör oldalára
+      * "Visszavonás" gomb: megerősítő ablak (<dialog>), küldés közben a gombok inaktívak; sikerről és hibáról visszajelzés
+      * üres állapotok: még nincs jelentkezés (gombbal a Szakkörök oldalra) / a szűrésnek nincs találata
+      * betöltési és hibaállapot "Újra" gombbal, világos és sötét mód, telefonos és számítógépes nézet
+  - Student_Panel/js/applications.js (vezérlő), application-views.js (kirajzolás), application-list.js (összepárosítás és szűrés), css/applications.css.
+  - Student_Panel/js/application-status.js: az állapot megjelenítése egy helyen (a főoldal is ezt használja, korábban a views.js-ben volt).
+  - Student_Panel/js/api.js: cancelApplication (DELETE /api/jelentkezes/{id}?userId=...), fake változattal is.
+  - Shared/js/http.js: deleteRequest. Shared/css/components.css: .btn--danger (piros, keretes gomb).
+  - Shared/js/paths.js: új oldal: studentApplications.
+
+VÁLTOZOTT
+  - Student_Panel/js/views.js: az állapot-szótár helyett az application-status.js-t használja (DRY).
+  - A fake jelentkezés azonosítója már nem ütközik törlés után.
+  - backend/BACKEND-OLVASSEL.md: v6 szakasz.
+
+BACK-END (EduSphere-backend-v6.zip)
+  - DELETE /api/jelentkezes/{id}?userId={userId}: 204 siker esetén; 404 (nincs ilyen jelentkezés) és 403 (nem a saját jelentkezése) JSON-nal.
+    Korábban sima szöveget adott, és bárki törölhetett bárkiét.
+  - Adatbázis-változás nincs.
+
+ELLENŐRZÉS (őszintén)
+  - Playwright, számítógépes és telefonos méret: navigáció a főoldalról, lista, szűrő, részletek link, visszavonás (mégsem / megerősítés), idegen jelentkezés törlése (403), üres állapot, sötét mód, leállt szerver, fake mód.
+    A teszt szerver a Spring szerződését utánozza az adatbázis-dump adataival.
+  - A Java kódot továbbra is csak Spring nélkül (stubokkal) fordítottam le; igazi Spring + MySQL próba nálatok az első éles teszt.
+
+ELTÉRÉS A TERVTŐL / MÉG NINCS ADATBÁZISBAN
+  - Jelentkezés-állapot: minden jelentkezés "Jelentkezve" (nincs statusz oszlop). A front-end készen áll a három állapotra.
+  - A userId lekérdezési paraméter ideiglenes, JWT-ig.

@@ -4,11 +4,13 @@ package hu.csongor.demo.entity;
 //   PENDING  – az alapítási kérelmet az admin még nem bírálta el
 //   APPROVED – elfogadva, az iskola használható (ide lehet csatlakozni, ide lehet szakkört tenni)
 //   REJECTED – elutasítva
+//   SUSPENDED – az admin felfüggesztette (nem lehet csatlakozni, szakkört létrehozni; a felfüggesztés feloldható)
 public final class SchoolStatus {
 
     public static final String PENDING = "PENDING";
     public static final String APPROVED = "APPROVED";
     public static final String REJECTED = "REJECTED";
+    public static final String SUSPENDED = "SUSPENDED";
 
     private SchoolStatus() {
     }

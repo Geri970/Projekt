@@ -1,0 +1,35 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v5
+(csomagok: EduSphere-projekt-v5.zip = front-end, EduSphere-backend-v5.zip = back-end; az előző: v4)
+
+FŐ VÁLTOZÁS
+  A front-end az igazi Spring Boot back-endről és az adatbázisból veszi az adatokat (szakkör neve, helyszíne, időpontja,
+  létszáma, jelentkezők száma, átlag és az értékelések száma, vezető tanár, értékelések listája, főoldali statisztika, hirdetmény).
+
+FRONT-END
+  - Shared/js/config.js: USE_FAKE_BACKEND = false, API_BASE_URL = 'http://localhost:8081/api'. (Fake módra visszaállítható: true.)
+  - Student_Panel/js/api.js:
+      * getClub(id) most a GET /api/szakkor/{id} végpontot hívja (korábban a listából keresett)
+      * jelentkezés kérése: { userId, clubId } (korábban szakkorId)
+      * a fake blokk kapott egy fakeGetClub függvényt, így a fake mód is működik
+      * a végpont-kommentek frissítve (mi létezik már, mi hiányzik még)
+  - Az oldalak kódja nem változott: a hiányzó adatot (pl. nincs értékelés -> "–", nincs tanár / kezdés / feltételek -> a rész rejtve) eddig is kezelték.
+  - OLVASSEL.txt: a kipróbálás két módja (igazi back-end / fake).
+
+BACK-END (EduSphere-backend-v5.zip)
+  - ÚJ: GET /api/szakkor/{id} (404, ha nincs vagy törölt).
+  - ClubResponse bővítve: ertekelesekSzama, tanarNev, kategoria; az atlagErtekeles null, ha nincs értékelés. Egy közös toResponse metódus építi (lista és részletek).
+  - ÚJ: ApplicationRequest { userId, clubId }; POST /api/jelentkezes 201-et ad, a hibákat ApiException-nel (404 / 403 / 409) JSON-ban, nem sima szövegként 200-zal.
+  - ÚJ: config/WebConfig.java: CORS engedély a localhost-os front-endnek.
+  - Club entitás: új "kategoria" mező; ehhez migration_kategoria.sql (egyszer futtatandó a vizsgaremek adatbázison).
+  - JAVÍTÁS: Rating.setClubId a saját mezőjét írta felül, így a szakkör azonosítója mentéskor elveszhetett.
+  - A korábban átadott AuthController / AuthService / ApiException / GlobalExceptionHandler is benne van.
+
+ELLENŐRZÉS (őszintén)
+  - A front-endet Playwrighttal teszteltem számítógépes és telefonos méretben: főoldal, Szakkörök lista, részletek (4-es és 5-ös szakkör), jelentkezés,
+    törölt szakkör (404), leállt szerver. Ehhez egy Spring-szerű teszt szervert használtam, az adatbázis-dump adataival.
+  - A Java kódot Spring nélkül (egyszerűsített stubokkal) fordítottam le; a Maven Central ebből a környezetből nem érhető el, és MySQL sem volt.
+    Az igazi Spring + MySQL indítás nálatok az első éles próba: ha elindításkor "Schema-validation: missing column [kategoria]" hiba jön, a migráció még nem futott le.
+
+ELTÉRÉS A TERVTŐL / MÉG NINCS ADATBÁZISBAN
+  - Nincs: kezdés, korosztály, jelentkezés módja, feltételek, következő alkalmak, jelentkezés-állapot, üzenet-számlálók (a front-end elrejti őket).
+  - A "Saját jelentkezéseim" kártyán minden jelentkezés "Jelentkezve" állapotú (nincs állapot oszlop).

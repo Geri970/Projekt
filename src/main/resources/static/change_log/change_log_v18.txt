@@ -1,0 +1,35 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v18
+(csomag: EduSphere-projekt-v18.zip; az előző: v17; back-end változás: új AccountController + AccountValidator; adatbázis-változás: nincs)
+
+ÚJ OLDAL (Profile_Panel/profile.html) – a diák és a tanár is ezt használja, a menü "Profil" pontja és a felső sáv profilja ide visz
+  - Összefoglaló kártya: kezdőbetűs kör, név, szerepkör-pirula, e-mail, tagság kezdete, és szerepkör szerinti számok:
+    diák: jelentkezéseim, jóváhagyott, döntésre vár, értékeléseim; tanár: szakköreim, hozzám érkezett jelentkezések, döntésre vár, hirdetményeim.
+    Ha az összesítő nem tölthető be, az oldal többi része így is működik.
+  - "Adataim" űrlap: felhasználónév és e-mail módosítása (a mentéshez a jelenlegi jelszó kell). A felhasználónév a belépéshez is kell:
+    mentés után a böngészőben tárolt név és a keret (köszöntés, kezdőbetű) is frissül.
+  - "Jelszó módosítása" űrlap: jelenlegi jelszó, új jelszó, megerősítés. Mezőnkénti hibák, szerver hibái (hibás jelenlegi jelszó, foglalt név)
+    a megfelelő mező alatt.
+
+KÓD (DRY)
+  - Shared/js/account-validate.js (új): a felhasználónév / e-mail / jelszó szabályai a regisztrációból közös helyre kerültek; a regisztráció
+    és a Profil is ezt használja (a regisztráció viselkedése nem változott).
+  - Shared/js/person-avatar.js és user-labels.js: a Teacher_Panel/js-ből a Shared/js-be költöztek (a Profil is használja); a tanári importok átírva.
+  - Profile_Panel/js: profile.js (vezérlő), api.js (+ fake), profile-validate.js, profile-stats.js, profile-views.js. A két űrlap közös
+    bindForm függvényt használ. paths.js: studentProfile és teacherProfile ugyanarra az oldalra mutat.
+
+BACK-END (backend/EduSphere-backend-v18-java-fajlok.txt)
+  - GET /api/account/{id}; PUT /api/account/{id}/profile; PUT /api/account/{id}/password (204). Hibák: 400 / 403 (hibás jelenlegi jelszó) / 404 / 409.
+  - AccountValidator: közös szabályok; AuthService átáll rá (viselkedés változatlan). UserRepository: existsByNameAndIdNot, existsByEmailAndIdNot.
+
+ISMERT KORLÁTOK
+  - JWT nincs: az azonosító a kliens szava. A jelenlegi jelszó kérése miatt más fiókját így sem lehet módosítani, de a GET /api/account/{id}
+    bárkinek megadja bármelyik felhasználó nevét és e-mailjét (tokennel zárható).
+  - Az "Értékeléseim" / "Hirdetményeim" számok a meglévő végpontokból jönnek (a hirdetmény és szakkör végpontok hitelesítés nélküliek).
+  - Profilkép feltöltés, értesítési beállítások, fiók törlése nincs (az adatbázisban nincs hozzá mező / végpont).
+  - Az admin (SUPERADMIN) a diák felület számait látja, amíg nincs saját felülete.
+
+ELLENŐRZÉS (őszintén)
+  - Playwright-tesztek 1440 px, 390 px és sötét módban, Spring-szerződést utánzó mock szerverrel és fake móddal, tanár és diák szereppel:
+    megjelenés, számok, rossz jelszó, hibás e-mail, foglalt név, sikeres mentés (kártya, fejléc és tárolt név frissül), jelszócsere
+    (eltérő / rövid / hibás jelenlegi / sikeres), belépés az új adatokkal. A statisztikai oldalak és a regisztráció a költöztetés után is rendben.
+  - A Java kódot csak javac-kal fordítottam (stub-okkal); valódi Spring + MySQL futtatás nem volt.

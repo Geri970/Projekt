@@ -1,4 +1,5 @@
 package hu.csongor.demo.dto.response;
 
-public class TwoFactorStatusResponse {
+// Be van-e kapcsolva a kétlépcsős bejelentkezés a felhasználónál.
+public record TwoFactorStatusResponse(boolean enabled) {
 }

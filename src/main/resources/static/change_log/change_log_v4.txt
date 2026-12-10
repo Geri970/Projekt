@@ -1,0 +1,33 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v4
+(csomag: EduSphere-projekt-v4.zip; az előző: v3)
+
+ÚJ
+  - Student_Panel/club-detail.html: a Szakkör részletei oldal (Figma "ClubDetail" és "MDetail", számítógépes és telefonos nézet, sötét mód).
+      * a szakkör azonosítóját a cím adja: club-detail.html?id=3
+      * morzsamenü, fejléc a szakkör színével és ikonjával (kategória, név, időpont, helyszín, értékelés)
+      * leírás és adatkártyák (időpont, helyszín, résztvevők)
+      * szakkör adatai kártya: vezető tanár, létszámsáv ("Már csak N szabad hely" / "A szakkör betelt"), kezdés, korosztály, jelentkezés módja
+      * "Jelentkezem" gomb (fejlécben és az adatok kártyájában), állapota: Jelentkezem / Jelentkeztél / Betelt; visszajelzés sikerről és hibáról
+      * következő alkalmak, feltételek: csak akkor látszanak, ha van hozzájuk adat
+      * értékelések listája (a legfrissebb elöl), üres állapottal
+      * hibaesetek: hiányzó vagy ismeretlen azonosító -> hibaüzenet és vissza gomb
+  - Student_Panel/js/detail-views.js: az oldal kirajzolása; js/club-detail.js: az oldal vezérlője; css/club-detail.css: kinézet.
+  - Shared/js/page-links.js: a data-page-query attribútum (pl. id=3) a link címének végére kerül.
+  - Student_Panel/js/api.js: getClub (egyelőre a listából keres) és getClubRatings, fake adatokkal (az 1-es szakkörnek teljes adatai vannak, a többinek csak az alap, így a hiányzó adatok kezelése is kipróbálható).
+  - backend/BACKEND-OLVASSEL.md: új szakasz a részletek oldal igényeiről (GET /api/szakkor/{id} hiányzik; opcionális mezők: tanarNev, kezdes, korosztaly, jelentkezesMod, feltetelek, kovetkezoAlkalmak).
+
+VÁLTOZOTT
+  - A szakkörkártyán (főoldal és Szakkörök oldal) a "Részletek" gomb a részletek oldalra visz, a szakkör azonosítójával.
+  - Telefonon a kártyán is látszik a "Részletek" gomb (korábban rejtve volt).
+  - Shared/css/base.css: a [hidden] attribútum mindig rejt (korábban egy osztály display értéke felülírhatta).
+  - club-card.js: a "Jelentkezem" gomb állapotát külön exportált függvény állítja (configureApplyButton), az új oldal is ezt használja.
+  - Shared/js/paths.js: új oldal: studentClubDetail.
+
+ELTÉRÉS A TERVTŐL
+  - Nincs "Mentés kedvencként" gomb (nincs hozzá funkció a back-endben).
+  - A "Jelentkezem" gomb egyszínű (nem színátmenetes), mert a fehér szöveg a világos kék átmeneten nem éri el az olvashatósági kontrasztot.
+  - Telefonon a bal felső "vissza" gomb helyett a közös felső sáv és a morzsamenü van; a jelentkezés gomb nem külön alsó sávban, hanem az adatok kártyájában található (az alsó menü foglalja a helyet).
+  - "Üzenet a tanárnak": a gomb látszik, de "hamarosan" állapotú (nincs üzenetküldés).
+
+MI A KÖVETKEZŐ
+  Saját jelentkezéseim, Értékeléseim, Profil.

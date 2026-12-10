@@ -30,3 +30,10 @@ export function renderPagination(nav, { page, pageCount, onPageSelect }) {
 
   nav.replaceChildren(...buttons);
 }
+
+// A lapozó melletti "1–8 megjelenítve, összesen 40" felirat. element: a feliratot hordozó elem.
+export function renderRange(element, { page, pageSize, shownCount, totalCount }) {
+  const first = shownCount === 0 ? 0 : (page - 1) * pageSize + 1;
+  const last = shownCount === 0 ? 0 : first + shownCount - 1;
+  element.textContent = `${first}–${last} megjelenítve, összesen ${totalCount}`;
+}

@@ -4,15 +4,12 @@ import hu.csongor.demo.dto.request.SchoolCreateRequest;
 import hu.csongor.demo.dto.response.SchoolRequestResponse;
 import hu.csongor.demo.entity.MembershipStatus;
 import hu.csongor.demo.entity.Role;
-import hu.csongor.demo.entity.School;
-import hu.csongor.demo.entity.SchoolRequest;
 import hu.csongor.demo.entity.SchoolStatus;
 import hu.csongor.demo.entity.User;
 import hu.csongor.demo.exception.ApiException;
+import hu.csongor.demo.procedure.SchoolData;
+import hu.csongor.demo.procedure.SchoolProcedures;
 import hu.csongor.demo.repository.SchoolMemberRepository;
-import hu.csongor.demo.repository.SchoolRepository;
-import hu.csongor.demo.repository.SchoolRequestRepository;
-import hu.csongor.demo.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,36 +17,31 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 // Az iskola-alapítási kérelem (diák): beadás igazoló dokumentummal, saját kérelmek listája, visszavonás.
 // Az elbírálás (admin) a SchoolService-ben van. Mindenki diákként regisztrál; jóváhagyáskor a kérelmező tanár lesz.
+// Az iskola és a kérelem adatbázis-műveletei tárolt eljárások (SchoolProcedures).
 @Service
 public class SchoolRequestService {
 
-    private final SchoolRepository schoolRepository;
-    private final SchoolRequestRepository requestRepository;
+    private final SchoolProcedures schools;
     private final SchoolMemberRepository memberRepository;
-    private final UserRepository userRepository;
     private final SchoolRequestValidator validator;
     private final DocumentStorage documentStorage;
+    private final SchoolAccess access;
 
     public SchoolRequestService(
-            SchoolRepository schoolRepository,
-            SchoolRequestRepository requestRepository,
+            SchoolProcedures schools,
             SchoolMemberRepository memberRepository,
-            UserRepository userRepository,
             SchoolRequestValidator validator,
-            DocumentStorage documentStorage) {
+            DocumentStorage documentStorage,
+            SchoolAccess access) {
 
-        this.schoolRepository = schoolRepository;
-        this.requestRepository = requestRepository;
+        this.schools = schools;
         this.memberRepository = memberRepository;
-        this.userRepository = userRepository;
         this.validator = validator;
         this.documentStorage = documentStorage;
+        this.access = access;
     }
 
     // Hibák: 400 (hibás mező / dokumentum; field), 403 (nem diák), 404, 409 (már tag / függő kérelem / foglalt név vagy OM azonosító)
@@ -59,14 +51,15 @@ public class SchoolRequestService {
         SchoolCreateRequest request = rawRequest.trimmed();
         validator.validate(request);
 
-        User founder = findActiveUser(request.founderId());
+        User founder = access.findActiveUser(request.founderId());
         requireCanFound(founder);
         requireUnique(request);
 
         // A fájlt az adatok ellenőrzése után mentjük; ha a mentés bármi miatt elbukik, a fájlt töröljük
         StoredDocument stored = documentStorage.store(document);
         try {
-            return toResponse(saveRequest(request, founder, stored));
+            Integer schoolId = schools.createRequest(request, stored, LocalDateTime.now().withNano(0));
+            return schools.findRequest(schoolId).orElseThrow();
         } catch (RuntimeException exception) {
             documentStorage.delete(stored.storedName());
             throw exception;
@@ -76,81 +69,53 @@ public class SchoolRequestService {
     // A felhasználó saját alapítási kérelmei (a legújabb elöl)
     public List<SchoolRequestResponse> getFounderRequests(Integer userId) {
 
-        findActiveUser(userId);
-        List<School> schools = schoolRepository.findByFounderIdAndIsDeletedFalseOrderByCreatedAtDesc(userId);
-        Map<Integer, SchoolRequest> details = requestsBySchool(schools);
+        access.findActiveUser(userId);
+        return schools.listRequestsByFounder(userId);
+    }
 
-        return schools.stream()
-                .filter(school -> details.containsKey(school.getId()))
-                .map(school -> toResponse(school, details.get(school.getId())))
-                .toList();
+    // Az összes kérelem a teljes adatokkal (admin), a legújabb elöl. Hibák: 403 (nem admin), 404
+    public List<SchoolRequestResponse> getAllRequests(Integer actorId) {
+
+        access.requireAdmin(actorId);
+        return schools.listRequests();
+    }
+
+    // Az igazoló dokumentum letöltése (admin). Hibák: 403 (nem admin), 404
+    public DocumentDownload getDocument(Integer schoolId, Integer actorId) {
+
+        access.requireAdmin(actorId);
+        SchoolProcedures.RequestDocument details = schools
+                .findDocument(schoolId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen kérelem!"));
+
+        DocumentContent stored = documentStorage.load(details.storedName());
+        return new DocumentDownload(stored.content(), stored.contentType(), details.originalName());
     }
 
     // A saját, még el nem bírált kérelem visszavonása (az iskola és a feltöltött fájl is törlődik).
     // Hibák: 403 (nem a sajátod), 404, 409 (már elbírált)
+    @Transactional
     public void withdraw(Integer schoolId, Integer founderId) {
 
-        School school = schoolRepository
-                .findById(schoolId)
-                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
+        SchoolData school = schools
+                .find(schoolId)
+                .filter(found -> !found.deleted())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen kérelem!"));
 
-        if (school.getFounderId() == null || !school.getFounderId().equals(founderId)) {
+        if (school.founderId() == null || !school.founderId().equals(founderId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, null, "Csak a saját kérelmedet vonhatod vissza!");
         }
-        if (!SchoolStatus.PENDING.equalsIgnoreCase(school.getStatusz())) {
+        if (!SchoolStatus.PENDING.equalsIgnoreCase(school.status())) {
             throw new ApiException(HttpStatus.CONFLICT, null, "Csak függő kérelem vonható vissza!");
         }
 
-        LocalDateTime now = LocalDateTime.now().withNano(0);
-        school.setIsDeleted(true);
-        school.setDeletedAt(now);
-        school.setUpdatedAt(now);
-        schoolRepository.save(school);
+        schools.softDelete(schoolId, LocalDateTime.now().withNano(0));
 
-        requestRepository.findBySchoolId(schoolId)
-                .ifPresent(details -> documentStorage.delete(details.getDokumentumFajl()));
+        schools.findDocument(schoolId)
+                .ifPresent(document -> documentStorage.delete(document.storedName()));
     }
 
     // --- Segédmetódusok ---
-
-    private SchoolRequest saveRequest(SchoolCreateRequest request, User founder, StoredDocument document) {
-
-        LocalDateTime now = LocalDateTime.now().withNano(0);
-
-        School school = new School();
-        school.setName(request.name());
-        school.setOmAzonosito(request.omAzonosito());
-        school.setIntezmenyTipus(request.intezmenyTipus());
-        school.setVaros(request.varos());
-        school.setStatusz(SchoolStatus.PENDING);
-        school.setFounderId(founder.getId());
-        school.setCreatedAt(now);
-        school.setUpdatedAt(now);
-        school.setIsDeleted(false);
-        School saved = schoolRepository.save(school);
-
-        SchoolRequest details = new SchoolRequest();
-        details.setSchoolId(saved.getId());
-        details.setFenntarto(request.fenntarto());
-        details.setWeboldal(request.weboldal());
-        details.setIranyitoszam(request.iranyitoszam());
-        details.setUtca(request.utca());
-        details.setTitkarsagTelefon(request.titkarsagTelefon());
-        details.setIskolaEmail(request.iskolaEmail());
-        details.setIgazgatoNev(request.igazgatoNev());
-        details.setIgazgatohelyettesNev(request.igazgatohelyettesNev());
-        details.setIgazgatoEmail(request.igazgatoEmail());
-        details.setKerelmezoNev(request.kerelmezoNev());
-        details.setBeosztas(request.beosztas());
-        details.setKerelmezoTelefon(request.kerelmezoTelefon());
-        details.setKerelmezoEmail(request.kerelmezoEmail());
-        details.setDokumentumFajl(document.storedName());
-        details.setDokumentumNev(document.originalName());
-        details.setDokumentumMeret(document.size());
-        details.setConsentAt(now);
-        return requestRepository.save(details);
-    }
 
     private void requireCanFound(User founder) {
 
@@ -163,79 +128,20 @@ public class SchoolRequestService {
         if (memberRepository.existsByUserIdAndStatus(founder.getId(), MembershipStatus.PENDING)) {
             throw new ApiException(HttpStatus.CONFLICT, null, "Van függő csatlakozási kérelmed, előbb azt vond vissza!");
         }
-        if (schoolRepository.existsByFounderIdAndStatuszIgnoreCaseAndIsDeletedFalse(founder.getId(), SchoolStatus.PENDING)) {
+        if (schools.hasPendingRequest(founder.getId())) {
             throw new ApiException(HttpStatus.CONFLICT, null, "Az előző iskola-kérelmed még elbírálásra vár!");
         }
     }
 
-    // Foglalt név vagy OM azonosító: a függő és az elfogadott iskolák között keresünk
+    // Foglalt név vagy OM azonosító: a függő, az elfogadott és a felfüggesztett iskolák között keresünk
     private void requireUnique(SchoolCreateRequest request) {
 
-        for (String status : List.of(SchoolStatus.PENDING, SchoolStatus.APPROVED)) {
-            if (schoolRepository.existsByNameIgnoreCaseAndStatuszIgnoreCaseAndIsDeletedFalse(request.name(), status)) {
-                throw new ApiException(HttpStatus.CONFLICT, "name", "Már létezik ilyen nevű iskola!");
-            }
-            if (schoolRepository.existsByOmAzonositoAndStatuszIgnoreCaseAndIsDeletedFalse(request.omAzonosito(), status)) {
-                throw new ApiException(HttpStatus.CONFLICT, "omAzonosito", "Ezzel az OM azonosítóval már van iskola vagy kérelem!");
-            }
+        SchoolProcedures.Conflict conflict = schools.findConflict(request.name(), request.omAzonosito());
+        if (conflict.nameTaken()) {
+            throw new ApiException(HttpStatus.CONFLICT, "name", "Már létezik ilyen nevű iskola!");
         }
-    }
-
-    private Map<Integer, SchoolRequest> requestsBySchool(List<School> schools) {
-
-        List<Integer> ids = schools.stream().map(School::getId).toList();
-        return requestRepository.findBySchoolIdIn(ids).stream()
-                .collect(Collectors.toMap(SchoolRequest::getSchoolId, Function.identity()));
-    }
-
-    private User findActiveUser(Integer id) {
-
-        if (id == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!");
+        if (conflict.omTaken()) {
+            throw new ApiException(HttpStatus.CONFLICT, "omAzonosito", "Ezzel az OM azonosítóval már van iskola vagy kérelem!");
         }
-        return userRepository
-                .findById(id)
-                .filter(found -> !Boolean.TRUE.equals(found.getIsDeleted()))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, null, "Nincs ilyen felhasználó!"));
-    }
-
-    private SchoolRequestResponse toResponse(SchoolRequest details) {
-
-        School school = schoolRepository.findById(details.getSchoolId()).orElseThrow();
-        return toResponse(school, details);
-    }
-
-    private SchoolRequestResponse toResponse(School school, SchoolRequest details) {
-
-        // A kérelem azonosítója az évszámból és az iskola azonosítójából áll: EDU-K-2026-0142
-        String identifier = String.format("EDU-K-%d-%04d", school.getCreatedAt().getYear(), school.getId());
-
-        return new SchoolRequestResponse(
-                school.getId(),
-                identifier,
-                school.getStatusz(),
-                school.getName(),
-                school.getOmAzonosito(),
-                school.getIntezmenyTipus(),
-                details.getFenntarto(),
-                details.getWeboldal(),
-                details.getIranyitoszam(),
-                school.getVaros(),
-                details.getUtca(),
-                details.getIranyitoszam() + " " + school.getVaros() + ", " + details.getUtca(),
-                details.getTitkarsagTelefon(),
-                details.getIskolaEmail(),
-                details.getIgazgatoNev(),
-                details.getIgazgatohelyettesNev(),
-                details.getIgazgatoEmail(),
-                details.getKerelmezoNev(),
-                details.getBeosztas(),
-                details.getKerelmezoTelefon(),
-                details.getKerelmezoEmail(),
-                details.getDokumentumNev(),
-                details.getDokumentumMeret(),
-                details.getElutasitasOka(),
-                school.getCreatedAt(),
-                details.getDecidedAt());
     }
 }

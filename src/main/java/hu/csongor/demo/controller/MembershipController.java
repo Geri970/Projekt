@@ -1,5 +1,7 @@
 package hu.csongor.demo.controller;
 
+import hu.csongor.demo.security.AccessPolicy;
+import hu.csongor.demo.security.AuthUser;
 import hu.csongor.demo.dto.request.MembershipRequest;
 import hu.csongor.demo.dto.response.MembershipResponse;
 import hu.csongor.demo.service.MembershipService;
@@ -23,7 +25,9 @@ public class MembershipController {
 
     // Csatlakozási kérelem. Siker: 201 + a kérelem. Hiba: 400 / 403 / 404 / 409
     @PostMapping
-    public ResponseEntity<MembershipResponse> requestToJoin(@RequestBody MembershipRequest request) {
+    public ResponseEntity<MembershipResponse> requestToJoin(AuthUser me, @RequestBody MembershipRequest request) {
+        AccessPolicy.requireSelf(me, request.userId());
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(membershipService.requestToJoin(request));
@@ -31,37 +35,49 @@ public class MembershipController {
 
     // A felhasználó iskolai kapcsolatai (kérelmek és tagság), a legújabb elöl
     @GetMapping("/user/{userId}")
-    public List<MembershipResponse> getUserMemberships(@PathVariable Integer userId) {
+    public List<MembershipResponse> getUserMemberships(AuthUser me, @PathVariable Integer userId) {
+        AccessPolicy.requireSelf(me, userId);
+
         return membershipService.getUserMemberships(userId);
     }
 
     // A saját függő kérelem visszavonása. Siker: 204. Hiba: 403 / 404 / 409
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> cancelRequest(@PathVariable Integer id, @RequestParam Integer userId) {
+    public ResponseEntity<Void> cancelRequest(AuthUser me, @PathVariable Integer id, @RequestParam Integer userId) {
+        AccessPolicy.requireSelf(me, userId);
+
         membershipService.cancelRequest(id, userId);
         return ResponseEntity.noContent().build();
     }
 
     // Kilépés az iskolából. Siker: 204. Hiba: 403 (alapító) / 404
     @DeleteMapping("/leave")
-    public ResponseEntity<Void> leave(@RequestParam Integer userId) {
+    public ResponseEntity<Void> leave(AuthUser me, @RequestParam Integer userId) {
+        AccessPolicy.requireSelf(me, userId);
+
         membershipService.leave(userId);
         return ResponseEntity.noContent().build();
     }
 
     // Az iskola függő kérelmei (az iskola tanárainak). Hiba: 403 / 404
     @GetMapping("/school/{schoolId}")
-    public List<MembershipResponse> getPendingRequests(@PathVariable Integer schoolId, @RequestParam Integer actorId) {
+    public List<MembershipResponse> getPendingRequests(AuthUser me, @PathVariable Integer schoolId, @RequestParam Integer actorId) {
+        AccessPolicy.requireSelf(me, actorId);
+
         return membershipService.getPendingRequests(schoolId, actorId);
     }
 
     @PutMapping("/{id}/approve")
-    public MembershipResponse approve(@PathVariable Integer id, @RequestParam Integer actorId) {
+    public MembershipResponse approve(AuthUser me, @PathVariable Integer id, @RequestParam Integer actorId) {
+        AccessPolicy.requireSelf(me, actorId);
+
         return membershipService.decide(id, actorId, true);
     }
 
     @PutMapping("/{id}/reject")
-    public MembershipResponse reject(@PathVariable Integer id, @RequestParam Integer actorId) {
+    public MembershipResponse reject(AuthUser me, @PathVariable Integer id, @RequestParam Integer actorId) {
+        AccessPolicy.requireSelf(me, actorId);
+
         return membershipService.decide(id, actorId, false);
     }
 }

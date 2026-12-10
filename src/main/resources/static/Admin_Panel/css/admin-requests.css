@@ -1,0 +1,154 @@
+/* ==========================================================================
+   admin-requests.css – az Iskolakérelmek oldal: bal oldalt lista, jobb oldalt a kérelem részletei.
+   Telefonon egyszerre csak az egyik látszik (a .requests-layout[data-mode] dönt), 900px felett egymás mellett.
+   ========================================================================== */
+
+.requests-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.request-column,
+.request-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+/* Telefonon a nem aktív rész rejtve */
+.requests-layout[data-mode="list"] .request-detail { display: none; }
+.requests-layout[data-mode="detail"] .request-column { display: none; }
+
+.request-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.request-item:hover { background: var(--color-surface-muted, rgba(127, 127, 127, 0.08)); }
+.request-item[aria-current="true"] { border-color: var(--color-action); box-shadow: 0 0 0 1px var(--color-action); }
+
+.request-item__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.request-item__name { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.request-item__time { flex-shrink: 0; font-size: 0.75rem; color: var(--color-text-muted); }
+.request-item__meta { font-size: 0.8125rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+/* --- Részletek --- */
+.request-detail__back { align-self: flex-start; }
+
+.request-detail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.request-detail__title { font-size: 1.125rem; font-weight: 700; overflow-wrap: anywhere; }
+.request-detail__sub { font-size: 0.8125rem; color: var(--color-text-muted); }
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.detail-section__title { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--color-text-muted); }
+
+.detail-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.detail-field dt { font-size: 0.75rem; color: var(--color-text-muted); }
+.detail-field dd { margin: 0; font-size: 0.9375rem; overflow-wrap: anywhere; }
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+}
+
+.doc-row__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.doc-row__meta { font-size: 0.75rem; color: var(--color-text-muted); }
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.checklist input { margin-right: 6px; accent-color: var(--color-action); }
+
+/* --- Döntés (az indok mező az admin.css .reason-field csoportja) --- */
+.decision__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.decided__reason {
+  padding: 10px 12px;
+  font-size: 0.875rem;
+  background: var(--color-status-danger-bg);
+  color: var(--color-status-danger-text);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .requests-layout {
+    grid-template-columns: 340px minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+  }
+
+  /* Számítógépen mindkét rész látszik, a "Vissza" gomb felesleges */
+  .requests-layout[data-mode] .request-detail,
+  .requests-layout[data-mode] .request-column { display: flex; }
+  .request-detail__back { display: none; }
+
+  .request-column,
+  .request-detail { padding: 20px; }
+
+  .detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

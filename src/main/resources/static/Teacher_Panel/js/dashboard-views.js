@@ -12,15 +12,6 @@ function cloneTemplate(selector) {
   return document.querySelector(selector).content.firstElementChild.cloneNode(true);
 }
 
-// --- Csempék ---
-
-// values: { clubs, sports, students, activeApplications }; hiányzó (null) érték esetén "–"
-export function renderStats(values) {
-  document.querySelectorAll('[data-stat]').forEach((element) => {
-    element.textContent = values[element.dataset.stat] ?? '–';
-  });
-}
-
 // --- Legnépszerűbb szakkörök ---
 
 export function renderPopularClubs(list, clubs) {
@@ -86,11 +77,4 @@ export function renderNotices(list, notices) {
   }));
 }
 
-// --- Üres és hibás állapot egy panelben ---
-
-// state: 'content' (lista látszik), 'empty' (üres üzenet) vagy 'error' (hiba üzenet)
-export function setPanelState(panel, state) {
-  panel.querySelector('[data-panel-content]').hidden = state !== 'content';
-  panel.querySelector('[data-panel-empty]').hidden = state !== 'empty';
-  panel.querySelector('[data-panel-error]').hidden = state !== 'error';
-}
+export { renderStats, setPanelState } from '../../Shared/js/panel-views.js';

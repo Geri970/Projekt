@@ -128,4 +128,6 @@ function showStats({ clubs, applications, users }) {
   });
 }
 
-start();
+if (user !== null) {
+  start();
+}

@@ -16,6 +16,9 @@ import { renderStats, setPanelState } from './stats-views.js';
 
 export async function startStatsPage({ sources, panels, tiles, onLoaded }) {
   const user = requireLoggedInUser(['TANAR']);
+  if (user === null) {
+    return; // átirányítás folyamatban
+  }
   const page = document.querySelector('#teacher-page');
   const pageError = document.querySelector('#page-error');
   const redrawCallbacks = new Map();

@@ -1,0 +1,44 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v26
+(csomag: EduSphere-projekt-v26.zip; az előző: v25)
+
+ÚJ: ADMIN PANEL (Figma: admin Dashboard, Iskolakérelmek, Iskolák, Felhasználók; mobil és asztali, világos / sötét)
+  Admin_Panel/ (csak SUPERADMIN szerepkörrel; a belépés után az admin a Dashboardra érkezik, más szerepkör a saját főoldalára kerül)
+  dashboard.html: négy csempe (függő kérelmek, aktív iskolák, felhasználók, szakkörök), figyelmeztető sáv a tanár nélküli iskolákról,
+    függő kérelmek (a listaelem a kérelem részleteire visz), "Új regisztrációk – elmúlt 7 nap" oszlopdiagram, "Legutóbbi tevékenység".
+    A diagram a felhasználók létrehozási idejéből, a tevékenység a kérelmek beérkezéséből / elbírálásából készül (nincs külön napló: v27).
+    Minden panel külön tölt be, egy hibás panel nem viszi el a többit.
+  requests.html: bal oldalt a lista (fülek: Függő / Elfogadva / Elutasítva darabszámmal, keresés a felső sávban),
+    jobb oldalt a részletek (iskola, cím, vezetés, kérelmező), "Megnyitás" az igazoló dokumentumhoz (új lapon nyílik),
+    ellenőrzőlista (csak segéd, nem kerül a szerverre), Döntés: "Elutasítás" (az indok kötelező, legfeljebb 500 karakter, a hiba az indok mező alatt jelenik meg)
+    és "Elfogadás és tanári rang megadása" (megerősítő ablakkal). Már elbírált kérelemnél az eredmény és az indok látszik.
+    Telefonon a lista és a részletek külön nézet "Vissza a listához" gombbal; a ?id= cím a kérelmet nyitja meg.
+  schools.html: a jóváhagyott iskolák (név / OM, település, igazgató, tanár- és diákszám, jóváhagyás ideje, állapot), szűrők: Mind / Aktív / Tanár nélkül,
+    keresés (név, település, OM), lapozás. Az igazgató és a jóváhagyás ideje a kérelmekből van összefésülve (school-list.js).
+  users.html: minden felhasználó iskolanévvel, szűrők (Diákok / Tanárok / Adminok / Tiltottak), keresés, lapozás,
+    tiltás / feloldás és "Rang megvonása" a tanárokon (megerősítéssel). Admin fiókon nincs művelet.
+  Az admin menü: Dashboard, Iskolakérelmek (számláló: függő kérelmek), Iskolák (számláló: tanár nélküli iskolák), Felhasználók, Napló (hamarosan).
+    Mobilon az alsó menüben a "Kilépés" gomb is ott van.
+KÖZÖS (újrahasznosítás, nincs másolás):
+  Shared/js/user-api.js, user-actions.js, user-list.js (eddig a Teacher_Panel-ben voltak), Shared/js/panel-views.js (csempék, panelállapot),
+  Shared/css/panels.css (a Teacher_Panel/css-ből áthelyezve), pagination.js: renderRange, http.js: getBlob, shell-api.js: admin számlálók.
+JAVÍTÁS: a tanári Dashboard, Hirdetmények, Statisztika és a Profil oldal a jogosulatlan belépőnél (pl. admin a tanári oldalon) már nem dob konzolhibát az átirányítás közben.
+BACK-END (backend/EduSphere-backend-v26-java-fajlok.txt, részletek: BACKEND-OLVASSEL.md "v26"):
+  - Új: GET /api/school/requests, GET /api/school/request/{id}/document, GET /api/admin/stats; AdminService, AdminController, AdminStatsResponse, DocumentContent, DocumentDownload.
+  - Módosult: SchoolAccess.requireAdmin (közös admin-ellenőrzés), SchoolService, SchoolRequestService, SchoolController, DocumentStorage.load, UserService + UserResponse.schoolName.
+  - ADATBÁZIS: nincs változás.
+ELLENŐRZÖTT / NEM ELLENŐRZÖTT
+  - Playwright (Chromium) a Spring-szerződést utánzó mock ellen: dashboard (csempék, sáv, lista, diagram, XSS-teszt a névben), kérelem megnyitása a dashboardról, dokumentum megnyitása,
+    elutasítás indok nélkül (hiba) és indokkal, elfogadás megerősítéssel (+ Mégsem), fülek számlálói, dupla elbírálás (409), tanár nem éri el (403),
+    iskolák (összefésülés, szűrő), felhasználók (iskola oszlop, rangmegvonás, tiltás), tanár / diák átirányítása az admin oldalról, mobil (375 px) vízszintes görgetés nélkül,
+    mobil tabbar Kilépés, sötét téma képernyőképek; fake mód (USE_FAKE_BACKEND = true) kipróbálva.
+  - Regresszió: a korábbi tesztek (profil, jelvények, avatar, iskola-alapítás, tanári felhasználók, meghívó, fake mód) lefutottak és rendben voltak.
+  - Java: javac-kel lefordul, de kézzel írt Spring-csonkokkal (a csonk eltakarhat hibás importot); valódi Spring + MySQL futtatás NINCS, a Spring Data lekérdezések és a ResponseEntity-s letöltés élesben derül ki.
+  - A böngésző PDF-megjelenítője a valódi dokumentummal nem lett kipróbálva (a mock egy minimális PDF-et ad; a headless Chromium nem jelenít meg PDF-et, csak az új lap megnyílását láttam).
+FIGYELEM / ISMERT HIÁNYOSSÁGOK
+  - JWT nélkül az actorId kliens által megadott: aki ismeri egy admin azonosítóját, a kérelmeket és a dokumentumokat (személyes adat) lekérheti, és elbírálhat.
+    A GET /api/school/founder/{userId} bárkinek kiadja egy alapító kérelmét. A támadás előtt JWT / Spring Security kell.
+  - Nincs naplózás (ki, mikor döntött), nincs iskola-felfüggesztés, nincs kétlépcsős bejelentkezés, a Napló menüpont "hamarosan" – ezek v27.
+  - A "Rang megvonása" az alapító tanáron a szerver szerint lehetséges, és az iskolán így nem marad tanár (az alapító jelző megmarad). A Dashboard figyelmeztet a tanár nélküli iskolákra.
+  - A dashboard diagramja és tevékenység-listája a meglévő adatokból számolt (a felhasználók listája teljes lekérés), nagy adatmennyiségnél külön végpont kell.
+  - A .user-row__note / .user-actions stílus a Teacher_Panel/css/teacher-users.css-ben és az Admin_Panel/css/admin-tables.css-ben is szerepel (apró másolás; közös fájlba tehető).
+  - Az ellenőrzőlista csak segéd: az "Elfogadás" nem követeli meg a bejelölését.

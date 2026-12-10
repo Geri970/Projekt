@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin dashboard – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="../Shared/css/panels.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="admin-page" id="admin-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#grid"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Dashboard</h1>
+            <p class="page-header__text">A rendszer áttekintése</p>
+          </div>
+        </header>
+
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <!-- Tanár nélküli iskolák figyelmeztetése -->
+        <aside class="alert-banner" id="teacherless-banner" role="status" hidden>
+          <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+          <p class="alert-banner__text" id="teacherless-text"></p>
+          <a class="panel__link" data-page-link="adminSchools">Iskolák megnyitása →</a>
+        </aside>
+
+        <!-- Saját 2FA hiányának figyelmeztetése -->
+        <aside class="alert-banner" id="twofactor-banner" role="status" hidden>
+          <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#shield-check"></use></svg>
+          <p class="alert-banner__text">Az admin fiókodon nincs bekapcsolva a kétlépcsős bejelentkezés.</p>
+          <a class="panel__link" data-page-link="adminSecurity">Bekapcsolás →</a>
+        </aside>
+
+        <ul class="stat-tiles stat-tiles--four" aria-label="Összesítő">
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--warning"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#clipboard"></use></svg></span>
+            <p class="stat-tile__label">Függő kérelmek</p>
+            <p class="stat-tile__number" data-stat="pendingRequests">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--success"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#school"></use></svg></span>
+            <p class="stat-tile__label">Aktív iskolák</p>
+            <p class="stat-tile__number" data-stat="activeSchools">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--info"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#users"></use></svg></span>
+            <p class="stat-tile__label">Felhasználók</p>
+            <p class="stat-tile__number" data-stat="users">–</p>
+          </li>
+          <li class="stat-tile">
+            <span class="stat-tile__icon stat-tile__icon--accent"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#book"></use></svg></span>
+            <p class="stat-tile__label">Szakkörök</p>
+            <p class="stat-tile__number" data-stat="clubs">–</p>
+          </li>
+        </ul>
+
+        <div class="admin-grid">
+
+          <section class="card panel panel--pending" id="pending-panel" aria-labelledby="pending-title">
+            <div class="panel__head">
+              <h2 class="panel__title" id="pending-title">Függő kérelmek</h2>
+              <a class="panel__link" data-page-link="adminRequests">Összes →</a>
+            </div>
+            <ul class="item-list" id="pending-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Nincs függő kérelem.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A kérelmek nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--chart" id="chart-panel" aria-labelledby="chart-title">
+            <h2 class="panel__title" id="chart-title">Új regisztrációk – elmúlt 7 nap</h2>
+            <ol class="week-chart" id="week-chart" data-panel-content hidden></ol>
+            <p class="empty-state" data-panel-empty hidden>Nincs adat.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A regisztrációk nem töltődtek be.</p>
+          </section>
+
+          <section class="card panel panel--activity" id="activity-panel" aria-labelledby="activity-title">
+            <h2 class="panel__title" id="activity-title">Legutóbbi tevékenység</h2>
+            <ul class="item-list" id="activity-list" data-panel-content hidden></ul>
+            <p class="empty-state" data-panel-empty hidden>Még nincs tevékenység.</p>
+            <p class="panel__error" data-panel-error role="alert" hidden>A tevékenység nem töltődött be.</p>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <template id="pending-item-template">
+    <li>
+      <a class="item-link" data-link>
+        <span class="item-link__text">
+          <strong data-name></strong>
+          <span class="item-link__sub" data-meta></span>
+        </span>
+        <span class="item-link__sub" data-ago></span>
+      </a>
+    </li>
+  </template>
+
+  <template id="week-day-template">
+    <li class="week-chart__day">
+      <span class="week-chart__count" data-count></span>
+      <span class="week-chart__bar" data-bar aria-hidden="true"></span>
+      <span class="week-chart__label" data-label></span>
+    </li>
+  </template>
+
+  <template id="activity-item-template">
+    <li class="activity-item">
+      <span class="status-pill" data-kind></span>
+      <span class="activity-item__text" data-text></span>
+      <span class="item-link__sub" data-ago></span>
+    </li>
+  </template>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

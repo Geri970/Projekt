@@ -62,63 +62,93 @@
       <h1 class="auth-card__title">Bejelentkezés</h1>
       <p class="auth-card__subtitle">Üdvözlünk az EduSphere rendszerében!</p>
 
-      <!-- novalidate: a böngésző saját buborékai helyett a saját hibaüzeneteinket használjuk -->
-      <form id="login-form" class="auth-form" novalidate>
+      <!-- 1. lépés: felhasználónév és jelszó (a 2FA-s fióknál a login.js elrejti, és a kódlépés jelenik meg) -->
+      <div id="password-step">
+        <!-- novalidate: a böngésző saját buborékai helyett a saját hibaüzeneteinket használjuk -->
+        <form id="login-form" class="auth-form" novalidate>
 
-        <!-- Űrlap-szintű hiba (pl. letiltott fiók, nincs kapcsolat a szerverrel); a JS tölti ki -->
-        <p id="login-error" class="form-alert" role="alert" hidden></p>
+          <!-- Űrlap-szintű hiba (pl. letiltott fiók, nincs kapcsolat a szerverrel); a JS tölti ki -->
+          <p id="login-error" class="form-alert" role="alert" hidden></p>
 
-        <!-- Felhasználónév -->
-        <div class="form-field">
-          <label class="visually-hidden" for="username">Felhasználónév</label>
-          <div class="input-box">
-            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user"></use></svg>
-            <input id="username" name="username" type="text" placeholder="Felhasználónév"
-                   autocomplete="username" maxlength="50" required
-                   aria-describedby="username-message">
+          <!-- Felhasználónév -->
+          <div class="form-field">
+            <label class="visually-hidden" for="username">Felhasználónév</label>
+            <div class="input-box">
+              <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user"></use></svg>
+              <input id="username" name="username" type="text" placeholder="Felhasználónév"
+                     autocomplete="username" maxlength="50" required
+                     aria-describedby="username-message">
+            </div>
+            <p id="username-message" class="field-message">
+              <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+              <span class="field-message__text">Add meg a felhasználónevedet</span>
+            </p>
           </div>
-          <p id="username-message" class="field-message">
+
+          <!-- Jelszó -->
+          <div class="form-field">
+            <label class="visually-hidden" for="password">Jelszó</label>
+            <div class="input-box">
+              <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#lock"></use></svg>
+              <input id="password" name="password" type="password" placeholder="Jelszó"
+                     autocomplete="current-password" required
+                     aria-describedby="password-message">
+              <button id="password-toggle" class="input-box__toggle" type="button"
+                      aria-label="Jelszó megjelenítése" aria-pressed="false">
+                <svg class="icon toggle-icon--password-hidden" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#eye-off"></use></svg>
+                <svg class="icon toggle-icon--password-visible" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#eye"></use></svg>
+              </button>
+            </div>
+            <p id="password-message" class="field-message">
+              <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
+              <span class="field-message__text">Add meg a jelszavadat</span>
+            </p>
+          </div>
+
+          <!-- TODO-BACKEND: az elfelejtett jelszó oldal és végpont még nem létezik -->
+          <a class="link auth-form__forgot" href="forgot-password.html">Elfelejtettem a jelszavam</a>
+
+          <button id="login-submit" class="btn btn--primary" type="submit"
+                  data-loading-text="Bejelentkezés folyamatban…">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#login"></use></svg>
+            <span class="btn__label">Bejelentkezés</span>
+          </button>
+        </form>
+
+        <p class="divider">vagy</p>
+        <p class="auth-switch">Nincs még fiókod?</p>
+        <a class="btn btn--outline" href="../Registration_Panel/register.html">
+          <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user-plus"></use></svg>
+          Regisztráció
+        </a>
+      </div>
+
+      <!-- Kétlépcsős belépés: a jelszó után jelenik meg (a login.js váltja a két űrlap között) -->
+      <form id="code-form" class="auth-form" novalidate hidden>
+        <p id="code-error" class="form-alert" role="alert" hidden></p>
+        <p class="auth-card__subtitle">Add meg a hitelesítő alkalmazás (pl. Google Authenticator) 6 jegyű kódját.</p>
+
+        <div class="form-field">
+          <label class="visually-hidden" for="code">Hitelesítő kód</label>
+          <div class="input-box">
+            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#shield-check"></use></svg>
+            <input id="code" name="code" type="text" inputmode="numeric" placeholder="6 jegyű kód"
+                   autocomplete="one-time-code" maxlength="7" required
+                   aria-describedby="code-message">
+          </div>
+          <p id="code-message" class="field-message">
             <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
-            <span class="field-message__text">Add meg a felhasználónevedet</span>
+            <span class="field-message__text">A kód 6 számjegyből áll</span>
           </p>
         </div>
 
-        <!-- Jelszó -->
-        <div class="form-field">
-          <label class="visually-hidden" for="password">Jelszó</label>
-          <div class="input-box">
-            <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#lock"></use></svg>
-            <input id="password" name="password" type="password" placeholder="Jelszó"
-                   autocomplete="current-password" required
-                   aria-describedby="password-message">
-            <button id="password-toggle" class="input-box__toggle" type="button"
-                    aria-label="Jelszó megjelenítése" aria-pressed="false">
-              <svg class="icon toggle-icon--password-hidden" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#eye-off"></use></svg>
-              <svg class="icon toggle-icon--password-visible" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#eye"></use></svg>
-            </button>
-          </div>
-          <p id="password-message" class="field-message">
-            <svg class="icon field-message__icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#alert-circle"></use></svg>
-            <span class="field-message__text">Add meg a jelszavadat</span>
-          </p>
-        </div>
-
-        <!-- TODO-BACKEND: az elfelejtett jelszó oldal és végpont még nem létezik -->
-        <a class="link auth-form__forgot" href="forgot-password.html">Elfelejtettem a jelszavam</a>
-
-        <button id="login-submit" class="btn btn--primary" type="submit"
-                data-loading-text="Bejelentkezés folyamatban…">
+        <button id="code-submit" class="btn btn--primary" type="submit"
+                data-loading-text="Ellenőrzés folyamatban…">
           <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#login"></use></svg>
-          <span class="btn__label">Bejelentkezés</span>
+          <span class="btn__label">Belépés</span>
         </button>
+        <button id="code-back" class="btn btn--outline" type="button">Vissza</button>
       </form>
-
-      <p class="divider">vagy</p>
-      <p class="auth-switch">Nincs még fiókod?</p>
-      <a class="btn btn--outline" href="../Registration_Panel/register.html">
-        <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#user-plus"></use></svg>
-        Regisztráció
-      </a>
     </section>
 
     <!-- Idézet kártya (csak asztali nézetben) -->
@@ -133,12 +163,6 @@
         <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#shield-check"></use></svg>
         Biztonságos és titkosított kapcsolat
       </p>
-      <span class="auth-footer__separator" aria-hidden="true">·</span>
-      <!-- TODO-BACKEND: külön admin belépő oldal még nincs (a szerver a SUPERADMIN szerepkört ugyanabban a user táblában tárolja) -->
-      <a class="auth-footer__link" href="admin-login.html">
-        <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#shield-check"></use></svg>
-        Admin belépés
-      </a>
     </div>
   </main>
 

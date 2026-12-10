@@ -1,0 +1,37 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v27
+(csomag: EduSphere-projekt-v27.zip; az előző: v26)
+
+ÚJ: NAPLÓ, KÉTLÉPCSŐS BEJELENTKEZÉS (2FA), ISKOLA FELFÜGGESZTÉSE, INDOKOS TILTÁS / RANGMEGVONÁS
+  Admin_Panel/log.html + js/log*.js: a napló listája (esemény-pirula, végző, tárgy, indok, időpont), szűrők (Mind / Iskolák / Felhasználók / Biztonság),
+    keresés a felső sávban, lapozás (10 / oldal), CSV-export a szűrt sorokból (edusphere-naplo-ÉÉÉÉ-HH-NN.csv; a "=", "+", "-", "@" jellel kezdődő cella elé aposztróf kerül: CSV-injektálás ellen).
+  Admin_Panel/security.html + js/security.js: 2FA bekapcsolása (jelszó -> kulcs 4-es csoportokban + otpauth hivatkozás -> kód megerősítése) és kikapcsolása (jelszó + kód).
+    A szerver mezőhibái (password / code) a mező alatt jelennek meg. QR-kód NINCS: külső könyvtár nélkül nincs megbízható QR-generátor, ezért kézi kulcsbevitel van.
+  Login_Panel: ha a fióknál be van kapcsolva a 2FA, a jelszó után kódlépés jön (6 jegy, "123 456" alakban is jó), "Vissza" gombbal a jelszólépésre lehet lépni.
+  Iskolák: "Felfüggesztve" állapot és szűrő, "Felfüggesztés" (indokkal) / "Visszaállítás" gomb soronként. A felfüggesztett iskola nem számít "tanár nélkülinek".
+  Felhasználók: a tiltás és a rang megvonása indokot kér (közös reason-dialog.js; a rangmegvonásnál figyelmeztetés: az utolsó tanár esetén az iskola tanár nélkül marad). A feloldás közvetlen.
+  Dashboard: a "Legutóbbi tevékenység" a naplóból készül (nem a kérelmekből); figyelmeztető sáv, ha az admin fiókján nincs 2FA (link a Biztonság oldalra).
+  Admin menü: Napló (kész) és Biztonság (új).
+KÖZÖS (újrahasznosítás):
+  Shared/js/csv.js (buildCsv, downloadCsv; a tanári statisztika exportja is ezt használja), Admin_Panel/js/reason-dialog.js (indokos megerősítő ablak),
+  .page-header__actions a Shared/css/components.css-be került (a teljes oldalon egy helyen), user-api.js: updateUser reason mezővel.
+BACK-END (backend/EduSphere-backend-v27-java-fajlok.txt, részletek: BACKEND-OLVASSEL.md "v27"):
+  - Új: naplózás (AuditLog, AuditAction, AuditService, AuditLogRepository), TotpService (RFC 6238), LoginChallengeStore, TwoFactorService / Controller, ReasonRequest / ReasonValidator és DTO-k.
+  - Új végpontok: GET /api/admin/log, GET /api/admin/schools, PUT /api/school/{id}/suspend|unsuspend, /api/auth/2fa/{status|setup|enable|disable|verify}.
+  - Módosult: SchoolService, SchoolController, SchoolRequestService (a felfüggesztett iskola neve is foglalt), UserService / UserController (indok), User (3 TOTP-mező), AuthService / AuthResponse, AdminService / AdminController, SchoolStatus.
+  - ADATBÁZIS: backend/migration_naplo_2fa.sql (új "naplo" tábla + 3 oszlop a "user" táblán). Futtasd, különben a ddl-auto=validate miatt nem indul az alkalmazás.
+ELLENŐRZÖTT / NEM ELLENŐRZÖTT
+  - Playwright (Chromium, asztali 1440 és mobil 375 px, világos / sötét) a Spring-szerződést utánzó mock ellen: 2FA bekapcsolás (hibás jelszó, hibás kód, helyes kód szóközzel), belépés kóddal
+    (rövid kód, hibás kód, már felhasznált kód elutasítva, helyes kód), napló tartalma, felfüggesztés indok nélkül (hiba) és indokkal, visszaállítás, szűrő, indokos tiltás,
+    dashboard feed és 2FA-szalag, 2FA kikapcsolása, vízszintes görgetés nélkül. A mock valódi TOTP-t számol (HMAC-SHA1), a teszt a saját kódját is ebből kéri.
+  - Regresszió: a korábbi tesztek (t35–t48) és a fake módú tesztek (t49, t52, új: t54 admin 2FA-val) hiba nélkül lefutottak; a tanári Felhasználók oldal (a .page-header__actions áthelyezése után) képernyőképen rendben.
+  - Java: javac-kel lefordul, de kézzel írt Spring-csonkokkal (a csonk eltakarhat hibás importot). A TOTP algoritmust külön JDK-s teszt ellenőrizte (RFC 6238 tesztvektorok, eltérés, újrajátszás, Base32, belépési jegy) – ez az algoritmust bizonyítja, a Springet nem.
+    Valódi Spring + MySQL futtatás NINCS: a Spring Data származtatott lekérdezés (findTop500By...), az új oszlopok melletti indulás és a tranzakciók élesben derülnek ki.
+  - Nem futott: valódi hitelesítő alkalmazás (Google Authenticator) a generált kulccsal; az otpauth hivatkozás megnyitása telefonon.
+FIGYELEM / ISMERT HIÁNYOSSÁGOK
+  - JWT nélkül a 2FA csak a belépés lépését védi: az API többi része a kliens által megadott actorId / userId-nak hisz, tehát a naplót és az admin végpontokat az azonosító ismeretében a 2FA megkerüli.
+    Ez a következő (biztonsági) lépés: JWT / Spring Security, a token a kód ellenőrzése után adandó ki.
+  - A totp_secret szövegként van az adatbázisban; jelszavas belépésre nincs kísérletszám-korlát; ugyanazon kód egyidejű kétszeri beküldése elvileg átcsúszhat (nincs zár).
+  - A 2FA az adminnak nem kötelező (a Dashboard figyelmeztet). Csak az admin belépése és hibás kódja naplózódik.
+  - A napló legfeljebb 500 bejegyzést ad vissza. A felfüggesztés a már bent lévő tanárokat / diákokat nem korlátozza (csak az új csatlakozást, meghívót, szakkör-létrehozást).
+  - A rang megvonása az alapítón az iskolát tanár nélkül hagyja (a felület figyelmeztet).
+  - A mock a naplóidőt UTC-ben adja, a böngésző helyi időben mutatja, ezért a tesztben "2 órája" látszik; a valódi szerver helyi időt ír (LocalDateTime) – időzóna-eltérés lehet, ha a szerver nem a helyi időzónában fut.

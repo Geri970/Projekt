@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biztonság – EduSphere</title>
+
+  <link rel="stylesheet" href="../Shared/css/base.css">
+  <link rel="stylesheet" href="../Shared/css/components.css">
+  <link rel="stylesheet" href="../Shared/css/shell.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-security.css">
+  <script src="../Shared/js/theme.js"></script>
+</head>
+<body class="app">
+  <a class="skip-link" href="#main-content">Ugrás a tartalomra</a>
+
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <div class="app__main">
+    <header class="topbar" id="app-topbar"></header>
+
+    <main class="app__content" id="main-content">
+      <div class="admin-page" id="admin-page" aria-busy="true">
+
+        <header class="page-header">
+          <span class="page-header__icon"><svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#shield-check"></use></svg></span>
+          <div>
+            <h1 class="page-header__title">Biztonság</h1>
+            <p class="page-header__text">Kétlépcsős bejelentkezés (2FA) az admin fiókodhoz</p>
+          </div>
+        </header>
+
+        <p class="feedback" id="security-feedback" role="status" hidden></p>
+
+        <div class="form-alert error-banner" id="page-error" role="alert" hidden>
+          <span id="page-error-text"></span>
+          <button class="btn btn--small btn--outline" id="page-error-retry" type="button">Újra</button>
+        </div>
+
+        <!-- 1. állapot: nincs bekapcsolva -->
+        <section class="card security-card" id="state-off" aria-labelledby="off-title" hidden>
+          <div class="security-card__head">
+            <h2 class="security-card__title" id="off-title">Kétlépcsős bejelentkezés</h2>
+            <span class="status-pill status-pill--warning">Nincs bekapcsolva</span>
+          </div>
+          <p>Bekapcsolás után a jelszó mellé a hitelesítő alkalmazás (pl. Google Authenticator, Microsoft Authenticator) 6 jegyű kódját is meg kell adnod belépéskor. Így a jelszavad ellopása önmagában nem elég a fiókodhoz.</p>
+          <form class="security-form" id="setup-form" novalidate>
+            <div class="security-field">
+              <label class="security-field__label" for="setup-password">A jelszavad (megerősítésként)</label>
+              <input class="security-field__input" id="setup-password" name="password" type="password" autocomplete="current-password" aria-describedby="setup-password-error">
+              <p class="security-field__error" id="setup-password-error" role="alert" hidden></p>
+            </div>
+            <button class="btn btn--small btn--action" id="setup-submit" type="submit">Beállítás megkezdése</button>
+          </form>
+        </section>
+
+        <!-- 2. állapot: a titok megjelent, a kód megerősítésére vár -->
+        <section class="card security-card" id="state-setup" aria-labelledby="setup-title" hidden>
+          <h2 class="security-card__title" id="setup-title">Hitelesítő alkalmazás összekötése</h2>
+          <ol class="security-steps">
+            <li>Telepíts egy hitelesítő alkalmazást a telefonodra (pl. Google Authenticator).</li>
+            <li>
+              Add hozzá az alkalmazáshoz ezzel a kulccsal (válaszd a „Beállítás kulccsal” lehetőséget; az időalapú kulcs a megfelelő):
+              <div class="secret-box">
+                <code class="secret-box__key" id="secret-key"></code>
+                <button class="btn btn--small btn--outline" id="secret-copy" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="../Shared/assets/icons/icons.svg#copy"></use></svg>
+                  <span>Másolás</span>
+                </button>
+              </div>
+              <a class="security-link" id="otpauth-link" hidden>Megnyitás az alkalmazásban</a>
+            </li>
+            <li>Írd be az alkalmazás által mutatott 6 jegyű kódot a bekapcsoláshoz.</li>
+          </ol>
+          <form class="security-form" id="enable-form" novalidate>
+            <div class="security-field">
+              <label class="security-field__label" for="enable-code">6 jegyű kód</label>
+              <input class="security-field__input" id="enable-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-describedby="enable-code-error">
+              <p class="security-field__error" id="enable-code-error" role="alert" hidden></p>
+            </div>
+            <div class="security-form__buttons">
+              <button class="btn btn--small btn--outline" id="setup-cancel" type="button">Mégsem</button>
+              <button class="btn btn--small btn--action" id="enable-submit" type="submit">Bekapcsolás</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 3. állapot: be van kapcsolva -->
+        <section class="card security-card" id="state-on" aria-labelledby="on-title" hidden>
+          <div class="security-card__head">
+            <h2 class="security-card__title" id="on-title">Kétlépcsős bejelentkezés</h2>
+            <span class="status-pill status-pill--success">Be van kapcsolva</span>
+          </div>
+          <p>A belépéshez a jelszó mellett a hitelesítő alkalmazás kódja is kell. Kikapcsoláshoz add meg a jelszavadat és az alkalmazás aktuális kódját.</p>
+          <form class="security-form" id="disable-form" novalidate>
+            <div class="security-field">
+              <label class="security-field__label" for="disable-password">A jelszavad</label>
+              <input class="security-field__input" id="disable-password" name="password" type="password" autocomplete="current-password" aria-describedby="disable-password-error">
+              <p class="security-field__error" id="disable-password-error" role="alert" hidden></p>
+            </div>
+            <div class="security-field">
+              <label class="security-field__label" for="disable-code">6 jegyű kód</label>
+              <input class="security-field__input" id="disable-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-describedby="disable-code-error">
+              <p class="security-field__error" id="disable-code-error" role="alert" hidden></p>
+            </div>
+            <button class="btn btn--small btn--danger" id="disable-submit" type="submit">Kikapcsolás</button>
+          </form>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" id="app-tabbar" aria-label="Alsó menü"></nav>
+
+  <script type="module" src="js/security.js"></script>
+</body>
+</html>

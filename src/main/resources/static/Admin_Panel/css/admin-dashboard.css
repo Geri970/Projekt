@@ -1,0 +1,107 @@
+/* ==========================================================================
+   admin-dashboard.css – az admin Dashboard kinézete. A kártya, csempe, panel és üres állapot a Shared/css-ből jön.
+   Mobile-first: telefonon egy oszlop, 900px felett kettő, 1200px felett három.
+   ========================================================================== */
+
+.alert-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  color: var(--color-status-warning-text);
+  background: var(--color-status-warning-bg);
+  border-radius: 12px;
+}
+
+.alert-banner .icon { width: 20px; height: 20px; flex-shrink: 0; }
+.alert-banner__text { flex: 1; min-width: 200px; font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
+.alert-banner .panel__link { color: inherit; text-decoration: underline; }
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+}
+
+.item-link:hover { border-color: var(--color-action); }
+.item-link__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.item-link__sub { flex-shrink: 0; font-size: 0.75rem; color: var(--color-text-muted); }
+
+.activity-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.875rem;
+}
+
+.activity-item .status-pill { white-space: nowrap; }
+.activity-item__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.activity-item .item-link__sub { flex-basis: 100%; }
+
+/* --- 7 napos oszlopdiagram: az oszlop magasságát a --share (0–100%) adja --- */
+.week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  height: 180px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-chart__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+
+.week-chart__bar {
+  width: 100%;
+  max-width: 36px;
+  height: calc(var(--share, 0) * 1%);
+  min-height: 3px;
+  background: var(--color-action);
+  border-radius: 6px 6px 0 0;
+}
+
+.week-chart__count { font-size: 0.75rem; font-weight: 700; }
+.week-chart__label { font-size: 0.6875rem; color: var(--color-text-muted); }
+
+@media (min-width: 900px) {
+  .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .panel--activity { grid-column: span 2; }
+}
+
+@media (min-width: 1200px) {
+  .admin-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .panel--pending { grid-column: span 5; }
+  .panel--chart { grid-column: span 4; }
+  .panel--activity { grid-column: span 3; }
+}

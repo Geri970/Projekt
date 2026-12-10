@@ -1,0 +1,91 @@
+/* ==========================================================================
+   admin-security.css – a Biztonság oldal (kétlépcsős bejelentkezés beállítása). Mobile-first, a kártya a components.css-ből jön.
+   ========================================================================== */
+
+.security-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 640px;
+  padding: 16px;
+}
+
+.security-card[hidden] { display: none; }
+
+.security-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.security-card__title { font-size: 1.0625rem; font-weight: 700; }
+
+.security-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.secret-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.secret-box__key {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  background: var(--color-surface-muted, rgba(127, 127, 127, 0.12));
+  border-radius: 10px;
+  user-select: all;
+}
+
+.secret-box .btn { display: inline-flex; align-items: center; gap: 6px; }
+.secret-box .icon { width: 16px; height: 16px; stroke-width: 2.4; }
+
+.security-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-link);
+}
+
+.security-form { display: flex; flex-direction: column; gap: 12px; }
+.security-form__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.security-form > .btn { align-self: flex-start; }
+
+.security-field { display: flex; flex-direction: column; gap: 6px; }
+.security-field__label { font-size: 0.8125rem; font-weight: 600; }
+
+.security-field__input {
+  width: 100%;
+  max-width: 320px;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--color-divider);
+  border-radius: 10px;
+}
+
+.security-field__input[aria-invalid="true"] { border-color: var(--color-status-danger-text); }
+.security-field__error { font-size: 0.8125rem; font-weight: 600; color: var(--color-status-danger-text); }
+.security-field__error[hidden] { display: none; }
+
+.security-card .btn:disabled { cursor: not-allowed; opacity: 0.55; }
+
+@media (min-width: 900px) {
+  .security-card { padding: 22px; }
+}

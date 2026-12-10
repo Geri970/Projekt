@@ -1,0 +1,36 @@
+EDUSPHERE – VÁLTOZÁSNAPLÓ – v17
+(csomag: EduSphere-projekt-v17.zip; az előző: v16; back-end változás: nincs; adatbázis-változás: nincs)
+
+A STATISZTIKÁK 2. RÉSZE – az utolsó 5 oldal (mostantól mind a 10 kártya működik)
+  - stats-categories.html – Kategóriák: szakkörök és sportok száma és telítettsége; összehasonlító táblázat (darab, férőhely, foglalt,
+    telítettség, jóváhagyott jelentkezés, értékelés); jelentkezések havonta kategóriánként (vonaldiagram); a szakkörök megoszlása
+    (kördiagram); átlagos telítettség kategóriánként.
+  - stats-schedule.html – Időpontok: foglalkozási napok, legforgalmasabb nap, legkorábbi kezdés, helyszínek száma; szakkörök és foglalt
+    helyek a hét napjain; kezdési idősávok; heti órarend. A napot és a kezdési időt az időpont-szövegből ("Kedd 15:00–17:00") olvassa ki.
+  - stats-notices.html – Hirdetmények: összes / fontos / információ / esemény; típus szerinti kördiagram; hirdetmények havonta;
+    legutóbbi hirdetmények (cím, típus, dátum).
+  - stats-report.html – Összesítő riport: a legfontosabb mutatók egy táblázatban (szakkörök, értékelések, jelentkezések, diákok,
+    hirdetmények), szakkörönkénti összesítés és az "Exportálás (CSV)" gomb (a hubról ide költözött).
+  - stats-teachers.html – Tanárok: hány szakkört vezetnek, átlagos értékelésük, telítettségük (a rendszer összes szakköréből számolva).
+
+HUB
+  - Mind a 10 kártya kattintható, kulcsszámmal (a Riport kártyán "Riport és export"). A csempék változatlanok.
+  - A CSV-export a Összesítő riport oldalra költözött (a hubon már nincs gomb).
+
+KÓD (DRY)
+  - Mind az 5 oldal a v16-os közös keretre épül (stats-page.js, bar-list.js, table-rows.js, stats-views.js): oldalanként csak egy rövid
+    vezérlő és egy számítási modul (stats-data-categories / -schedule / -notices / -teachers / -report .js) készült.
+  - stats-data.js: új közös isSport(); js/api.js: új getAllClubs() (GET /api/szakkor, a szakkör válaszában már benne van a tanár neve).
+  - paths.js: 5 új oldalkulcs. Új CSS nem kellett az oldalaknak (a v16-os teacher-stats.css elég).
+
+ISMERT KORLÁTOK
+  - Időpontok: ami nem olvasható ki az időpont-szövegből (nincs nap vagy óra), az a napi és idősáv-statisztikából kimarad;
+    az órarendben "–" áll a napnál. Szabad szöveges mező helyett külön nap + kezdési idő mező lenne a pontos megoldás (adatbázis-változás).
+  - Tanárok: a nem létező vagy törölt tanár szakköre "Ismeretlen tanár" alatt jelenik meg.
+  - A számítások a böngészőben futnak; nagy adatmennyiségnél összesítő végpont lenne jobb.
+
+ELLENŐRZÉS (őszintén)
+  - Playwright-tesztek 1440 px, 390 px és sötét módban, Spring-szerződést utánzó mock szerverrel és fake móddal: hub (10 kártya), mind az
+    5 oldal tartalma, vízszintes túlcsordulás nincs, CSV letöltés. A hibaállapotok közös kódon (stats-page.js) futnak, amit a v16-ban
+    teszteltem (egy forrás hibája, teljes leállás, "Újra").
+  - Valódi Spring + MySQL futtatás nem volt; új back-end kód ebben a verzióban nincs.

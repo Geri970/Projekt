@@ -108,38 +108,8 @@ export function deleteClub({ clubId, teacherId }) {
   return deleteRequest(`/szakkor/${clubId}/del?teacherId=${teacherId}`);
 }
 
-// A felhasználók listája (csak tanár / admin kérheti).
-// TODO-BACKEND: GET /api/users?actorId=3  (v12)
-//   Siker: 200 OK + [{ "id": 4, "name": "Kovács Péter", "email": "...", "role": "DIAK", "banned": false, "createdAt": "2026-09-01T10:00:00" }]
-//   Hiba:  403 { "message": "Ehhez a művelethez tanári jogosultság kell!" }
-// TODO-BACKEND: a Figma-terv iskolánkénti listát és "Csatlakozási kérelmek" fület mutat; ehhez az adatbázisban nincs iskolatagság,
-//   ezért itt minden felhasználó szerepel.
-export function getUsers(actorId) {
-  if (USE_FAKE_BACKEND) {
-    return fakeGetUsers();
-  }
-  return getJson(`/users?actorId=${actorId}`);
-}
-
-// Egy felhasználó módosítása. change: 'tanar' | 'diak' | 'tiltas' | 'feloldas'
-// TODO-BACKEND: PUT /api/users/{id}/{tanar|diak|tiltas|feloldas}?actorId=3  (v12)
-//   Siker: 200 OK + a módosított felhasználó
-//   Hiba:  400 (saját fiók, rossz szerepkör), 403 (nem tanár / admin fiókja), 404, 409 (a tanárnak vannak szakkörei)
-export function updateUser({ userId, actorId, change }) {
-  if (USE_FAKE_BACKEND) {
-    return fakeUpdateUser(userId, change);
-  }
-  return putJson(`/users/${userId}/${change}?actorId=${actorId}`, {});
-}
-
-// Felhasználó törlése (a szerveren "soft delete").
-// TODO-BACKEND: DELETE /api/users/{id}/delete?actorId=3  (v12)  Siker: 204 No Content; hiba: mint fent
-export function deleteUser({ userId, actorId }) {
-  if (USE_FAKE_BACKEND) {
-    return fakeDeleteUser(userId);
-  }
-  return deleteRequest(`/users/${userId}/delete?actorId=${actorId}`);
-}
+// A felhasználókezelés hívásai (getUsers, updateUser, deleteUser) a tanári és az admin oldalnak közösek: Shared/js/user-api.js
+export { getUsers, updateUser, deleteUser } from '../../Shared/js/user-api.js';
 
 // A tanár hirdetményei (a törölteket a szerver nem adja vissza).
 // TODO-BACKEND: GET /api/hirdetmeny/teacher/{teacherId}  (már létezik; v13: új "tipus" mező a válaszban)
@@ -306,48 +276,11 @@ async function fakeDeleteClub(clubId) {
   return {};
 }
 
-const fakeUsers = [
-  { id: 2, name: 'Tóth István', email: 'istvan@iskola.hu', role: 'TANAR', banned: false, createdAt: '2026-08-01T10:00:00' },
-  { id: 11, name: 'Kovács Péter', email: 'peter@iskola.hu', role: 'DIAK', banned: false, createdAt: '2026-09-01T10:00:00' },
-  { id: 12, name: 'Szabó Anna', email: 'anna@iskola.hu', role: 'DIAK', banned: false, createdAt: '2026-08-12T10:00:00' },
-  { id: 13, name: 'Kiss Tamás', email: 'tamas@iskola.hu', role: 'SUPERADMIN', banned: false, createdAt: '2026-08-20T10:00:00' },
-  { id: 14, name: 'Nagy Lilla', email: 'lilla@iskola.hu', role: 'DIAK', banned: true, createdAt: '2026-08-15T10:00:00' },
-  { id: 15, name: 'Varga Éva', email: 'eva@iskola.hu', role: 'TANAR', banned: false, createdAt: '2026-08-02T10:00:00' },
-];
-
 const fakeNotices = [
   { id: 1, title: 'Fontos! A robotika szakkör elmarad', content: 'A jövő heti robotika szakkör tanári betegség miatt elmarad.', tipus: 'FONTOS', teacherId: 2, schoolId: 1, createdAt: '2026-09-12T10:00:00' },
   { id: 2, title: 'Informatika verseny', content: 'Iskolai programozó verseny október 10-én.', tipus: 'INFORMACIO', teacherId: 2, schoolId: 1, createdAt: '2026-09-10T10:00:00' },
   { id: 3, title: 'Dráma szakkör indul', content: 'Új szakkör indul csütörtökönként az aulában.', tipus: 'ESEMENY', teacherId: 2, schoolId: 1, createdAt: '2026-09-08T10:00:00' },
 ];
-
-async function fakeGetUsers() {
-  await fakeDelay(400);
-  return fakeUsers.map((user) => ({ ...user }));
-}
-
-async function fakeUpdateUser(userId, change) {
-  await fakeDelay(300);
-  const user = fakeUsers.find(({ id }) => id === userId);
-  if (user === undefined) {
-    throw new ApiError('Felhasználó nem található!', { status: 404 });
-  }
-  const changes = {
-    tanar: { role: 'TANAR' }, diak: { role: 'DIAK' }, tiltas: { banned: true }, feloldas: { banned: false },
-  };
-  Object.assign(user, changes[change]);
-  return { ...user };
-}
-
-async function fakeDeleteUser(userId) {
-  await fakeDelay(300);
-  const index = fakeUsers.findIndex(({ id }) => id === userId);
-  if (index === -1) {
-    throw new ApiError('Felhasználó nem található!', { status: 404 });
-  }
-  fakeUsers.splice(index, 1);
-  return {};
-}
 
 async function fakeGetNotices() {
   await fakeDelay(300);
