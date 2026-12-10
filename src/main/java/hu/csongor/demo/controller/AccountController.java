@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 // A felhasználó saját fiókjának végpontjai (Profil oldal).
-// Hibák: 404 (nincs ilyen fiók / iskola), 400 (hibás adat), 403 (hibás jelenlegi jelszó), 409 (foglalt név / e-mail)
+// Hibák: 404 (nincs ilyen fiók / iskola), 400 (hibás adat),catchek kivezetve 403 (hibás jelenlegi jelszó), 409 (foglalt név / e-mail)
 @RestController
 @RequestMapping("/api/account")
 public class AccountController {

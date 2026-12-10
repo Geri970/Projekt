@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-// Az admin felület közös adatai. Az actorId az admin azonosítója (JWT híján a kliens szava).
+// Az admin felület közös adatai.catchek kivezetve Az actorId az admin azonosítója (JWT híján a kliens szava).
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
