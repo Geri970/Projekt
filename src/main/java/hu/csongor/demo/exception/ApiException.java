@@ -2,7 +2,7 @@ package hu.csongor.demo.exception;
 
 import org.springframework.http.HttpStatus;
 
-// Üzleti hiba, amit a kliensnek is meg kell kapnia (HTTP állapotkóddal és üzenettel).
+// Üzleti hiba, amit a kliens is megkap(HTTP állapotkóddal és üzenettel).
 public class ApiException extends RuntimeException {
 
 
