@@ -33,7 +33,7 @@ public class AuthController {
     }
 
     // Siker: 200 OK és a felhasználó adatai
-    // Hiba: 401 (hibás név vagy jelszó) vagy 403 (letiltott fiók), JSON-nal: {field, message}
+    // Hiba: 401 (hibás név vagy jelszó) vagy 403 (letiltott fiók), JSON-nal: {field, message};
     @PostMapping("/login")
     public AuthResponse login(
             @RequestBody LoginRequest request) {
