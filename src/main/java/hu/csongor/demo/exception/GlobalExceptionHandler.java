@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
-// Egy helyen alakítja a hibákat egységes JSON-válasszá, így a controllerekben nincs try/catch.
+// Egy helyen alakítja a hibákat egységes JSON-válasszá, így a controllerekben nincs try/catch.JSON kezelés
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
