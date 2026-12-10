@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 // A felhasználónév, az e-mail, a jelszó és a profil "Rólam" részének szabályai egy helyen (a regisztráció és a profil is ezt használja).
 // Az adatbázis oszlophosszaihoz igazodik: user.name VARCHAR(50), user.email VARCHAR(255).
 // Mindegyik metódus az első hibánál 400-as hibát dob a mező nevével.Validation
+//Egységes validálás
 @Component
 public class AccountValidator {
 
