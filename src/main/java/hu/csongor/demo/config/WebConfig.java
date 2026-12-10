@@ -11,7 +11,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.util.List;
 
 // Fejlesztés közben a front-end más porton fut (Live Server: 5500), ezért a böngésző
-// csak CORS-engedéllyel hívhatja az API-t. Egy helyen, minden /api végpontra.
+// csak CORS-engedéllyel hívhatja az API-t. Egy helyen, minden /api végpontra. CORS beallitve
 // Itt kapcsolódik be a belépés-ellenőrzés (AuthInterceptor) és a bejelentkezett felhasználó átadása a controllereknek.
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
