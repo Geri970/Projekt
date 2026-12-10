@@ -4,6 +4,7 @@ package hu.csongor.demo.dto.response;
 // avatar, avatarColor: a profilkép kulcsa és háttérszíne (null, ha még nincs beállítva), a felső sáv ezt mutatja.
 // Kétlépcsős belépésnél (v27) a jelszó után csak a twoFactorRequired = true és a challenge jegy van kitöltve (a többi null):
 // a felhasználó adatait a POST /api/auth/2fa/verify adja a helyes kód után.
+//avatar mezők
 // token: az aláírt belépőjegy (JWT); minden további /api kérésben "Authorization: Bearer <token>" fejlécben kell küldeni.
 public record AuthResponse(
         Integer id,
